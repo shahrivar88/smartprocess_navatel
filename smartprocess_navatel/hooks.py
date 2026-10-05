@@ -8,7 +8,27 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["frappe", "crm"]
+
+after_install = "smartprocess_navatel.install.after_install"
+before_uninstall = "smartprocess_navatel.install.before_uninstall"
+
+# Serves the exact Navatel webhook path POST /api/navatel/Voip/Call/ without any
+# core edit. See integrations/navatel/router.py.
+before_request = ["smartprocess_navatel.integrations.navatel.router.before_request"]
+
+# Keep the CRM Form Scripts (click-to-call + incoming-call popup) in sync.
+after_migrate = [
+	"smartprocess_navatel.integrations.navatel.form_scripts.sync_form_scripts",
+	"smartprocess_navatel.navatel_navigation.sync_navatel_sidebars",
+]
+
+# CDR reconciliation. It is a no-op unless «تطبیق دوره‌ای CDR» is enabled.
+scheduler_events = {
+	"cron": {
+		"*/15 * * * *": ["smartprocess_navatel.integrations.navatel.reconcile.reconcile_recent_calls"],
+	},
+}
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -188,6 +208,13 @@ app_license = "mit"
 
 # Overriding Methods
 # ------------------------------
+#
+# CRM Call Log keeps CRM's controller and only changes the default list columns, so the
+# list shows the call direction, status, numbers, duration and time instead of two empty
+# User links. Subclassing is Frappe's supported mechanism; no CRM core file is edited.
+override_doctype_class = {
+	"CRM Call Log": "smartprocess_navatel.overrides.NavatelCRMCallLog",
+}
 #
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "smartprocess_navatel.event.get_events"

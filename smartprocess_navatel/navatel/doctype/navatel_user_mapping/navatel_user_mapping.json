@@ -1,0 +1,202 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "description": "هر کاربر می‌تواند یک یا چند داخلی داشته باشد. این سند هویت تلفنی هر کارمند را نگه می‌دارد: داخلی، نام کاربری SIP و رمز SIP. «اپراتور / مبدأ پیش‌فرض» در تنظیمات نواتل فقط fallback ابزار تشخیصی است و هرگز جای داخلی یک کارمند دیگر را نمی‌گیرد.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_tab",
+  "user",
+  "enabled",
+  "column_break_main",
+  "extension",
+  "default_outgoing",
+  "sip_tab",
+  "sip_enabled",
+  "sip_username",
+  "sip_password",
+  "column_break_sip",
+  "sip_note",
+  "advanced_tab",
+  "crm_telephony_agent",
+  "column_break_advanced",
+  "shared_extension",
+  "overrides_section",
+  "overrides_note",
+  "sip_domain_override",
+  "sip_server_host_override",
+  "sip_port_override",
+  "column_break_overrides",
+  "sip_transport_override",
+  "sip_register_expires_override",
+  "outbound_proxy_host_override",
+  "outbound_proxy_port_override"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_tab",
+   "fieldtype": "Tab Break",
+   "label": "کاربر و داخلی"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "کاربر (Frappe User)",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "فعال"
+  },
+  {"fieldname": "column_break_main", "fieldtype": "Column Break"},
+  {
+   "description": "در Click-to-Call به‌عنوان مبدأ (from) همین کاربر ارسال می‌شود. فقط رقم و کاراکترهای مجاز تلفن (حداکثر ۲۰ کاراکتر).",
+   "fieldname": "extension",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "اپراتور / داخلی نواتل",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "اگر کاربر چند داخلی فعال دارد، تماس خروجی از این داخلی انجام می‌شود.",
+   "fieldname": "default_outgoing",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "پیش‌فرض تماس خروجی"
+  },
+  {
+   "fieldname": "sip_tab",
+   "fieldtype": "Tab Break",
+   "label": "حساب SIP / تلفن IP"
+  },
+  {
+   "default": "0",
+   "description": "مختص این کاربر.",
+   "fieldname": "sip_enabled",
+   "fieldtype": "Check",
+   "label": "فعال‌سازی SIP برای این کاربر"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "description": "مختص این کاربر. معمولاً همان داخلی است.",
+   "fieldname": "sip_username",
+   "fieldtype": "Data",
+   "label": "نام کاربری SIP (SIP Username)",
+   "mandatory_depends_on": "eval:doc.sip_enabled"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "description": "مختص این کاربر. پس از ذخیره نمایش داده نمی‌شود. خالی گذاشتن آن رمز فعلی را تغییر نمی‌دهد.",
+   "fieldname": "sip_password",
+   "fieldtype": "Password",
+   "label": "رمز SIP (SIP Password)",
+   "no_copy": 1
+  },
+  {"fieldname": "column_break_sip", "fieldtype": "Column Break"},
+  {
+   "fieldname": "sip_note",
+   "fieldtype": "HTML",
+   "options": "<p dir=\"rtl\">سرور، پورت، پروتکل و پراکسی خروجی <b>مشترک کل سیستم</b> هستند و در «تنظیمات نواتل» نگهداری می‌شوند. رمز SIP رمزنگاری‌شده ذخیره و هرگز نمایش داده نمی‌شود.</p>"
+  },
+  {
+   "fieldname": "advanced_tab",
+   "fieldtype": "Tab Break",
+   "label": "پیشرفته"
+  },
+  {
+   "description": "اختیاری. برای کار عادی لازم نیست.",
+   "fieldname": "crm_telephony_agent",
+   "fieldtype": "Link",
+   "label": "نمایندهٔ تلفنی CRM (CRM Telephony Agent)",
+   "options": "CRM Telephony Agent"
+  },
+  {"fieldname": "column_break_advanced", "fieldtype": "Column Break"},
+  {
+   "default": "0",
+   "description": "اگر روشن باشد، این داخلی مشترک/صف است و تماس ورودی مستقیم به یک کارمند مسیردهی نمی‌شود.",
+   "fieldname": "shared_extension",
+   "fieldtype": "Check",
+   "label": "داخلی مشترک / صف"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "overrides_section",
+   "fieldtype": "Section Break",
+   "label": "بازنویسی اختیاری تنظیمات مشترک SIP"
+  },
+  {
+   "fieldname": "overrides_note",
+   "fieldtype": "HTML",
+   "options": "<p dir=\"rtl\">اختیاری. برای کارمندی که حساب SIP او روی سرور یا پورتی جداگانه ثبت می‌شود. خالی ماندن یعنی مقدار <b>مشترک</b> «تنظیمات نواتل» استفاده می‌شود.</p>"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "sip_domain_override",
+   "fieldtype": "Data",
+   "label": "بازنویسی دامنهٔ SIP (SIP Domain)"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "sip_server_host_override",
+   "fieldtype": "Data",
+   "label": "بازنویسی میزبان سرور SIP (SIP Server Host)"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "sip_port_override",
+   "fieldtype": "Int",
+   "label": "بازنویسی پورت SIP (SIP Port)",
+   "non_negative": 1
+  },
+  {"fieldname": "column_break_overrides", "fieldtype": "Column Break"},
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "sip_transport_override",
+   "fieldtype": "Select",
+   "label": "بازنویسی پروتکل انتقال (Transport)",
+   "options": "\nTCP\nTLS"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "sip_register_expires_override",
+   "fieldtype": "Int",
+   "label": "بازنویسی مدت اعتبار ثبت (Register Expires)",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "outbound_proxy_host_override",
+   "fieldtype": "Data",
+   "label": "بازنویسی میزبان پراکسی خروجی"
+  },
+  {
+   "depends_on": "eval:doc.sip_enabled",
+   "fieldname": "outbound_proxy_port_override",
+   "fieldtype": "Int",
+   "label": "بازنویسی پورت پراکسی خروجی",
+   "non_negative": 1
+  }
+ ],
+ "links": [],
+ "module": "Navatel",
+ "name": "Navatel User Mapping",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"read": 1, "role": "Sales User"},
+  {"read": 1, "role": "Sales Manager"}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "user",
+ "track_changes": 0
+}

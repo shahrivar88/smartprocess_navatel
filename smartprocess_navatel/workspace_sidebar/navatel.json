@@ -1,0 +1,77 @@
+{
+ "app": "smartprocess_navatel",
+ "creation": "2026-10-05 22:33:28.401329",
+ "docstatus": 0,
+ "doctype": "Workspace Sidebar",
+ "header_icon": "phone",
+ "idx": 0,
+ "items": [
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "home",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "\u062e\u0627\u0646\u0647",
+   "link_to": "\u0646\u0648\u0627\u062a\u0644",
+   "link_type": "Workspace",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "settings",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "\u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0646\u0648\u0627\u062a\u0644",
+   "link_to": "Navatel Settings",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "users",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "\u0646\u06af\u0627\u0634\u062a \u06a9\u0627\u0631\u0628\u0631\u0627\u0646/\u062f\u0627\u062e\u0644\u06cc\u200c\u0647\u0627",
+   "link_to": "Navatel User Mapping",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "file-text",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "\u0644\u0627\u06af \u062a\u0645\u0627\u0633\u200c\u0647\u0627 \u0648 API",
+   "link_to": "Navatel API Log",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "icon": "list",
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "\u0631\u0648\u06cc\u062f\u0627\u062f\u0647\u0627\u06cc Webhook",
+   "link_to": "Navatel Webhook Event",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-10-05 22:36:34.256763",
+ "modified_by": "Administrator",
+ "module": "Navatel",
+ "name": "Navatel",
+ "owner": "Administrator",
+ "standard": 1,
+ "title": "Navatel"
+}

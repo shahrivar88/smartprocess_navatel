@@ -1,0 +1,41 @@
+{
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["idempotency_key", "endpoint", "provider_call_id", "linked_id", "event_type", "direction", "state", "section_call", "source", "normalized_source", "destination", "normalized_destination", "column_call", "resolved_user", "resolved_extension", "crm_call_log", "section_times", "event_time", "ended_at", "build_seconds", "duration", "received_at", "raw_payload"],
+ "fields": [
+  {"fieldname": "idempotency_key", "fieldtype": "Data", "in_list_view": 1, "label": "کلید یکتایی (Idempotency Key)", "read_only": 1, "reqd": 1, "unique": 1},
+  {"description": "call = /api/navatel/Voip/Call/ ، answer = /api/navatel/Voip/Answer/ ، endcall = /api/navatel/Voip/EndCall/", "fieldname": "endpoint", "fieldtype": "Select", "in_list_view": 1, "label": "Endpoint", "options": "call\nanswer\nendcall", "read_only": 1},
+  {"fieldname": "provider_call_id", "fieldtype": "Data", "in_list_view": 1, "label": "شناسهٔ تماس نواتل", "read_only": 1},
+  {"fieldname": "linked_id", "fieldtype": "Data", "label": "Linked ID", "read_only": 1},
+  {"fieldname": "event_type", "fieldtype": "Data", "in_list_view": 1, "label": "نوع رویداد", "read_only": 1},
+  {"fieldname": "direction", "fieldtype": "Data", "label": "جهت تماس (Direction)", "read_only": 1},
+  {"fieldname": "state", "fieldtype": "Data", "label": "وضعیت نواتل (State)", "read_only": 1},
+  {"fieldname": "section_call", "fieldtype": "Section Break", "label": "شماره‌ها و مسیریابی"},
+  {"fieldname": "source", "fieldtype": "Data", "label": "مبدأ (Source)", "read_only": 1},
+  {"fieldname": "normalized_source", "fieldtype": "Data", "label": "مبدأ نرمال‌شده", "read_only": 1},
+  {"fieldname": "destination", "fieldtype": "Data", "label": "مقصد (Destination)", "read_only": 1},
+  {"fieldname": "normalized_destination", "fieldtype": "Data", "label": "مقصد نرمال‌شده", "read_only": 1},
+  {"fieldname": "column_call", "fieldtype": "Column Break"},
+  {"fieldname": "resolved_user", "fieldtype": "Link", "label": "کاربر مقصد (Resolved User)", "options": "User", "read_only": 1},
+  {"fieldname": "resolved_extension", "fieldtype": "Data", "label": "داخلی مقصد (Resolved Extension)", "read_only": 1},
+  {"description": "نام CRM Call Log؛ به‌صورت متن ذخیره می‌شود تا حذف اپ نیازی به حذف تاریخچهٔ CRM نداشته باشد.", "fieldname": "crm_call_log", "fieldtype": "Data", "label": "CRM Call Log", "read_only": 1},
+  {"fieldname": "section_times", "fieldtype": "Section Break", "label": "زمان‌ها"},
+  {"description": "مقدار خام ارسالی نواتل (eventTime) — بدون تبدیل.", "fieldname": "event_time", "fieldtype": "Data", "label": "زمان رویداد", "read_only": 1},
+  {"description": "مقدار خام ارسالی نواتل (endtime) — بدون تبدیل.", "fieldname": "ended_at", "fieldtype": "Data", "label": "زمان پایان", "read_only": 1},
+  {"fieldname": "build_seconds", "fieldtype": "Int", "label": "buildSeconds", "read_only": 1},
+  {"fieldname": "duration", "fieldtype": "Int", "label": "مدت (ثانیه)", "read_only": 1},
+  {"fieldname": "received_at", "fieldtype": "Datetime", "label": "زمان دریافت", "read_only": 1},
+  {"fieldname": "raw_payload", "fieldtype": "Long Text", "label": "بدنهٔ خام (Raw Payload)", "read_only": 1}
+ ],
+ "links": [],
+ "module": "Navatel",
+ "name": "Navatel Webhook Event",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 0}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0
+}

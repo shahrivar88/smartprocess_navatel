@@ -1,0 +1,14 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div dir="rtl" style="max-width: 720px;">
+	<h1>تلفن نواتل</h1>
+	<p>این صفحه یک سافت‌فون نیست و رجیستر SIP یا WebRTC انجام نمی‌دهد.</p>
+	<ul>
+		<li>ثبت‌شده (Registered): {{ "بله" if phone.registered else "خیر" }}</li>
+		<li>در حال تماس: {{ "بله" if phone.in_call else "خیر" }}</li>
+		<li>وضعیت WebRTC: {{ phone.state }}</li>
+		<li>{{ phone.detail }}</li>
+	</ul>
+</div>
+<script src="/assets/smartprocess_navatel/js/navatel_phone.js"></script>
+{% endblock %}

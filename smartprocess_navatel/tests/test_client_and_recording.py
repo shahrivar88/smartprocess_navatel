@@ -40,6 +40,7 @@ class _Settings:
     enabled = 1
     webrtc_enabled = 0
     websocket_url = ""
+    sip_domain = "voice.example"
 
 
 class TestClientAndRecording(UnitTestCase):
@@ -109,6 +110,11 @@ class TestClientAndRecording(UnitTestCase):
         self.assertEqual(webrtc_state(settings)[0], NOT_CONFIGURED)
         settings.websocket_url = "wss://voice.example/ws"
         self.assertEqual(webrtc_state(settings)[0], READY)
+        # The SIP domain is part of the shared WebRTC infrastructure: a browser builds its
+        # register URI from it, so a WSS address alone is not a usable configuration.
+        settings.sip_domain = ""
+        self.assertEqual(webrtc_state(settings)[0], NOT_CONFIGURED)
+        settings.sip_domain = "voice.example"
         self.assertNotEqual(webrtc_state(settings)[0], CONNECTED)
         settings.enabled = 0
         self.assertEqual(config_state(settings, "webrtc_configuration_status")[0], DISABLED)

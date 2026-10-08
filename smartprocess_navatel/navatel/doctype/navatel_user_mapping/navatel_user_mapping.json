@@ -10,12 +10,14 @@
   "enabled",
   "column_break_main",
   "extension",
+  "display_name",
   "default_outgoing",
   "sip_tab",
   "sip_enabled",
   "sip_username",
   "sip_password",
   "column_break_sip",
+  "device_mode",
   "sip_note",
   "advanced_tab",
   "crm_telephony_agent",
@@ -56,6 +58,12 @@
    "label": "فعال"
   },
   {"fieldname": "column_break_main", "fieldtype": "Column Break"},
+  {
+   "description": "اختیاری. اگر پر شود، در Call Log و popup تماس به‌جای نام کاربر یا شمارهٔ داخلی همین متن نمایش داده می‌شود. روی دادهٔ ذخیره‌شدهٔ شماره اثر ندارد.",
+   "fieldname": "display_name",
+   "fieldtype": "Data",
+   "label": "نام نمایشی تماس"
+  },
   {
    "description": "در Click-to-Call به‌عنوان مبدأ (from) همین کاربر ارسال می‌شود. فقط رقم و کاراکترهای مجاز تلفن (حداکثر ۲۰ کاراکتر).",
    "fieldname": "extension",
@@ -103,9 +111,18 @@
   },
   {"fieldname": "column_break_sip", "fieldtype": "Column Break"},
   {
+   "default": "تلفن IP",
+   "depends_on": "eval:doc.sip_enabled",
+   "description": "«تلفن IP» یعنی دستگاه فیزیکی این داخلی را ثبت (Register) می‌کند. «کامپیوتر / WebRTC» یعنی تلفن مرورگری کاربر با همین نام کاربری SIP ثبت می‌شود. حالت «هر دو» هنوز فعال نیست، چون نواتل تأیید نکرده که یک نام کاربری SIP می‌تواند هم‌زمان روی دستگاه و مرورگر ثبت شود و تماس ورودی درست تقسیم شود.",
+   "fieldname": "device_mode",
+   "fieldtype": "Select",
+   "label": "روش استفاده از تلفن",
+   "options": "تلفن IP\nکامپیوتر / WebRTC"
+  },
+  {
    "fieldname": "sip_note",
    "fieldtype": "HTML",
-   "options": "<p dir=\"rtl\">سرور، پورت، پروتکل و پراکسی خروجی <b>مشترک کل سیستم</b> هستند و در «تنظیمات نواتل» نگهداری می‌شوند. رمز SIP رمزنگاری‌شده ذخیره و هرگز نمایش داده نمی‌شود.</p>"
+   "options": "<p dir=\"rtl\">سرور، پورت، پروتکل و پراکسی خروجی <b>مشترک کل سیستم</b> هستند و در «تنظیمات نواتل» نگهداری می‌شوند. رمز SIP رمزنگاری‌شده ذخیره و هرگز نمایش داده نمی‌شود. آدرس WSS و دامنهٔ SIP تلفن مرورگری هم در «تنظیمات نواتل» است.</p>"
   },
   {
    "fieldname": "advanced_tab",

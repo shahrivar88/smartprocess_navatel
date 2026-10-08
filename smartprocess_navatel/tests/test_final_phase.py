@@ -10,8 +10,9 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.client import HttpResult, NavatelClient
-from smartprocess_navatel.integrations.navatel.crm_sink import _is_internal_leg
+from smartprocess_navatel.integrations.navatel.crm_sink import _is_internal_leg, _is_short_internal
 from smartprocess_navatel.integrations.navatel.events import CallEvent, event_from_payload
 from smartprocess_navatel.integrations.navatel.mapping import user_for_extension
 from smartprocess_navatel.navatel_navigation import (
@@ -235,18 +236,61 @@ class TestInlineServiceChecks(IntegrationTestCase):
 class TestInternalLegsAndOperatorFallback(IntegrationTestCase):
     """Internal PBX legs and the shared operator number never become customer calls."""
 
-    def test_short_internal_numbers_are_identified(self):
+    def setUp(self):
+        super().setUp()
+        configure_settings(enabled=1, default_country_code="98")
+        phonebook.invalidate()
+
+    def _mapping(self, extension: str, user: str = "Administrator"):
+        # Tests inside one class share a single transaction, so the same extension may
+        # already exist by the time another test asks for it. Reuse the row instead of
+        # tripping the duplicate-owner guard, which would hide the behaviour under test.
+        existing = frappe.db.get_value(
+            "Navatel User Mapping", {"user": user, "extension": extension}, "name"
+        )
+        if existing:
+            phonebook.invalidate()
+            return existing
+        name = frappe.get_doc(
+            {
+                "doctype": "Navatel User Mapping",
+                "user": user,
+                "extension": extension,
+                "enabled": 1,
+            }
+        ).insert(ignore_permissions=True).name
+        phonebook.invalidate()
+        return name
+
+    def test_a_short_number_is_shaped_like_an_extension_and_nothing_more(self):
+        """The shape is a hint for one guard, never proof of being one of our numbers."""
         for number in ("210", "308", "100", "9001"):
             with self.subTest(number=number):
-                self.assertTrue(_is_internal_leg(number))
-
-    def test_real_destinations_are_not_treated_as_internal(self):
-        for number in (E164, LOCAL, "02188776655"):
+                self.assertTrue(_is_short_internal(number))
+        for number in (E164, LOCAL, "02188776655", "1234567890"):
             with self.subTest(number=number):
-                self.assertFalse(_is_internal_leg(number))
+                self.assertFalse(_is_short_internal(number))
 
-    def test_empty_target_is_not_internal(self):
-        self.assertFalse(_is_internal_leg(""))
+    def test_a_numeric_shape_alone_never_makes_a_leg_internal(self):
+        """With no mapping, two short numbers are still not «our» numbers."""
+        self.assertFalse(_is_internal_leg("210", "308"))
+
+    def test_two_mapped_extensions_are_an_internal_leg(self):
+        self._mapping("210")
+        self._mapping("308")
+        self.assertFalse(_is_internal_leg("210", E164))
+        self.assertTrue(_is_internal_leg("210", "308"))
+
+    def test_a_missing_side_is_never_an_internal_leg(self):
+        self.assertFalse(_is_internal_leg("", ""))
+        self.assertFalse(_is_internal_leg("210", ""))
+        self.assertFalse(_is_internal_leg("", "210"))
+
+    def test_a_real_destination_is_not_internal_even_beside_an_extension(self):
+        self._mapping("210")
+        self.assertFalse(_is_internal_leg("210", E164))
+        self.assertFalse(_is_internal_leg(E164, "210"))
+        self.assertFalse(_is_internal_leg(LOCAL, FOREIGN))
 
     def test_operator_number_is_never_used_to_resolve_an_employee(self):
         configure_settings(enabled=1, operator_from="989111111111")

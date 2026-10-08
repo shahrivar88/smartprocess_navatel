@@ -6,18 +6,26 @@ code through the same entry points the CRM frontend and Navatel use.
 """
 
 import json
+import os
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.api import crm_call
 from smartprocess_navatel.integrations.navatel.client import HttpResult, NavatelClient
 from smartprocess_navatel.integrations.navatel.events import CallEvent
 from smartprocess_navatel.integrations.navatel.mapping import (
+    DEVICE_BROWSER,
+    DEVICE_IP_PHONE,
     REASON_MULTIPLE,
     REASON_NONE,
     REASON_OK,
+    SURFACE_BOTH,
+    SURFACE_CRM,
+    SURFACE_ERPNEXT,
+    SURFACE_OFF,
     is_shared_extension,
     resolve_user_from,
     user_for_extension,
@@ -39,7 +47,7 @@ from smartprocess_navatel.integrations.navatel.webhook import (
     handle_webhook_call,
     is_public_webhook_path,
 )
-from smartprocess_navatel.tests.helpers import configure_settings
+from smartprocess_navatel.tests.helpers import configure_settings, surface_value
 
 USER_A = "navatel.test.a@example.test"
 USER_B = "navatel.test.b@example.test"
@@ -77,7 +85,14 @@ def _auth_header(key: str = WEBHOOK_KEY):
     return {"ApiKey": key}.get
 
 
-def _make_user(email: str, first_name: str) -> str:
+def _make_user(email: str, first_name: str, roles: tuple = ("Sales User",)) -> str:
+    """One user, with the roles a CRM telephony operator really has. Idempotent.
+
+    Contact's «All» permission is ``if_owner``, so a user without a Desk role cannot read
+    a Contact another user created; CRM Lead needs Sales User outright. That is the
+    permission rule the resolver must respect, so the test user must satisfy it — an
+    unreadable record has to stay «شماره ناشناس» in the popup.
+    """
     if not frappe.db.exists("User", email):
         frappe.get_doc(
             {
@@ -86,8 +101,16 @@ def _make_user(email: str, first_name: str) -> str:
                 "first_name": first_name,
                 "send_welcome_email": 0,
                 "enabled": 1,
+                "roles": [{"role": role} for role in roles],
             }
         ).insert(ignore_permissions=True)
+        return email
+    missing = [role for role in roles if role not in frappe.get_roles(email)]
+    if missing:
+        user = frappe.get_doc("User", email)
+        for role in missing:
+            user.append("roles", {"role": role})
+        user.save(ignore_permissions=True)
     return email
 
 
@@ -103,10 +126,19 @@ MAPPING_OVERRIDE_FIELDS = (
 
 
 def _make_mapping(user: str, extension: str, **values):
+    """One mapping row. The device mode is explicit.
+
+    The notification channel is chosen from ``device_mode``, and every routing test in
+    this module asserts on the *interactive* SIP popup, which only a browser that really
+    holds the call can receive. So this helper asks for that device on purpose instead of
+    depending on the field default, which is «تلفن IP»; the IP-phone notice has its own
+    tests below.
+    """
     doc = {
         "doctype": "Navatel User Mapping",
         "user": user,
         "extension": extension,
+        "device_mode": values.get("device_mode") or DEVICE_BROWSER,
         "enabled": int(values.get("enabled", 1)),
         "default_outgoing": int(values.get("default_outgoing", 0)),
         "shared_extension": int(values.get("shared_extension", 0)),
@@ -603,12 +635,16 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
 
     def test_known_lead_is_matched_and_notified(self):
         _make_mapping(self.user_a, EXT_A)
+        # A Sales User may only read the CRM Leads they own or are assigned to (the CRM
+        # app's own permission rule), so the lead is owned by the operator this call is
+        # routed to — exactly how CRM routes an incoming call to the lead owner.
         lead = frappe.get_doc(
             {
                 "doctype": "CRM Lead",
                 "naming_series": "CRM-LEAD-.YYYY.-",
                 "first_name": "Navatel Lead",
                 "mobile_no": LEAD_NUMBER,
+                "lead_owner": self.user_a,
             }
         ).insert(ignore_permissions=True)
 
@@ -623,8 +659,16 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
         self.assertIn(("CRM Lead", lead.name), [(row.link_doctype, row.link_name) for row in log.links])
         self.assertFalse(log.reference_docname)
         notifications = frappe.get_all(
-            "CRM Notification", filters={"reference_name": lead.name}, fields=["to_user", "type", "read"]
+            "CRM Notification",
+            filters={
+                "reference_name": lead.name,
+                "notification_type_doctype": "CRM Call Log",
+            },
+            fields=["to_user", "type", "read"],
         )
+        # Exactly one notification for the call. CRM itself also notifies the newly
+        # assigned owner when a Lead is created, so the count is scoped to this app's
+        # call notification instead of to every row about the Lead.
         self.assertEqual(len(notifications), 1)
         self.assertEqual(notifications[0].to_user, self.user_a)
         self.assertEqual(notifications[0].type, "Assignment")
@@ -1105,44 +1149,94 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
         self.assertTrue(is_public_webhook_path("/api/navatel/Voip/EndCall"))
         self.assertFalse(is_public_webhook_path("/api/navatel/Voip/EndCall/extra"))
 
-    def test_crm_form_script_template_is_update_safe(self):
-        from smartprocess_navatel.integrations.navatel.form_scripts import PREFIX, TARGETS, _template
+    def test_crm_form_script_template_follows_the_crm_contract(self):
+        """CRM only runs a Form Script that defines ``setupForm``, and only calls dial."""
+        from smartprocess_navatel.integrations.navatel.form_scripts import (
+            FORM_TARGETS,
+            LIST_TARGETS,
+            PREFIX,
+            _template,
+        )
 
         template = _template()
-        for marker in ("navatel_incoming_call", "navatel_call_update"):
-            self.assertIn(marker, template)
-        # Caller values must never be rendered as HTML.
+        # The contract CRM's own frontend enforces: no ``setupForm(`` means the script is
+        # downloaded and never evaluated, which is a silent no-op.
+        self.assertIn("setupForm(", template)
+        self.assertIn("NavatelCall", template)
+        self.assertIn("action.dial(", template)
+        self.assertNotIn("crm_call", template)
+        # No value is ever rendered as HTML by this app's scripts.
         for unsafe in ("innerHTML", "v-html", "document.write"):
             self.assertNotIn(unsafe, template)
-        self.assertIn("textContent", template)
 
-        # Every already-synced form script must carry the same safe behaviour.
-        checked = 0
-        for doctype in TARGETS:
-            name = PREFIX + doctype
+        # The list script must define ``setupList``; CRM calls it and reads the two
+        # extension slots it returns.
+        list_template = _template("list_script_template.js")
+        self.assertIn("function setupList(", list_template)
+        self.assertIn("bulk_actions", list_template)
+        self.assertIn("NavatelCall", list_template)
+        for unsafe in ("innerHTML", "v-html", "document.write"):
+            self.assertNotIn(unsafe, list_template)
+
+        # What the sync would write must carry the same contract, for every target. The
+        # renderer is called directly: syncing here would commit inside the test.
+        from smartprocess_navatel.integrations.navatel.form_scripts import (
+            _form_script,
+            _list_script,
+        )
+
+        for doctype in FORM_TARGETS:
+            rendered = _form_script(doctype, template)
+            self.assertIn("setupForm(", rendered)
+            self.assertIn("NavatelCall", rendered)
+            self.assertIn(doctype, rendered)
+            self.assertNotIn("__DOCTYPE__", rendered)
+        for doctype in LIST_TARGETS:
+            rendered = _list_script(doctype, list_template)
+            self.assertIn("function setupList(", rendered)
+            self.assertNotIn("__DOCTYPE__", rendered)
+
+        # And whatever is already installed on this site must match that contract.
+        expected = {PREFIX + doctype for doctype in FORM_TARGETS}
+        expected.update(f"{PREFIX}{doctype} (List)" for doctype in LIST_TARGETS)
+        for name in sorted(expected):
             if not frappe.db.exists("CRM Form Script", name):
                 continue
             script = frappe.db.get_value("CRM Form Script", name, "script") or ""
-            self.assertIn("navatel_call_update", script)
+            self.assertIn("NavatelCall", script)
             self.assertNotIn("innerHTML", script)
-            checked += 1
-        self.assertGreaterEqual(checked, 1)
 
-    def test_form_script_binds_the_global_socket_listener_once(self):
-        """A reopened form must not stack a second listener on the same socket."""
+    def test_only_one_client_file_draws_the_incoming_call_surface(self):
+        """One call, one popup: the SIP card and the IP-phone notice never overlap.
+
+        The browser phone draws the SIP card from its own session, and the notice is drawn
+        for an IP-phone call. The Form Script must therefore draw nothing: two panels with
+        different controls for one call is how a «رد تماس» button ends up doing nothing.
+        """
         from smartprocess_navatel.integrations.navatel.form_scripts import _template
+        from smartprocess_navatel.integrations.navatel.renderers import PHONE_ASSETS
 
         template = _template()
-        self.assertIn("window.__navatelIncomingBound", template)
-        guard = template.index("window.__navatelIncomingBound = true")
-        first = template.index('socket.on("navatel_incoming_call"')
-        second = template.index('socket.on("navatel_call_update"')
-        # The guard is set before either listener is registered.
-        self.assertLess(guard, first)
-        self.assertLess(guard, second)
-        # Exactly one registration of each listener in the shipped template.
-        self.assertEqual(template.count('socket.on("navatel_incoming_call"'), 1)
-        self.assertEqual(template.count('socket.on("navatel_call_update"'), 1)
+        self.assertNotIn("socket.on(", template)
+        self.assertNotIn("navatel_incoming_call", template)
+        self.assertNotIn("navatel_call_update", template)
+
+        assets = {path.rsplit("/", 1)[-1]: path for path in PHONE_ASSETS}
+        self.assertIn("navatel_softphone.js", assets)
+        self.assertIn("navatel_call_actions.js", assets)
+
+        app_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        assets_dir = os.path.join(app_root, "public", "js")
+        binders = []
+        for filename in os.listdir(assets_dir):
+            if not filename.endswith(".js"):
+                continue
+            with open(os.path.join(assets_dir, filename), encoding="utf-8") as handle:
+                body = handle.read()
+            if "navatel_phone_notice" in body:
+                binders.append(filename)
+        # Exactly one file knows the notice channel, and it is the one that is loaded.
+        self.assertEqual(binders, ["navatel_call_actions.js"])
 
     def test_outgoing_call_is_not_notified(self):
         _make_mapping(self.user_a, EXT_A)
@@ -1323,3 +1417,351 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
             self.assertIsNone(before_request())
         with patch.object(frappe.local, "request", _FakeRequest("/app/crm"), create=True):
             self.assertIsNone(before_request())
+
+
+# ---------------------------------------------------------------------------
+# «تلفن IP»: the informational popup, and never a browser registration
+# ---------------------------------------------------------------------------
+#
+# The two popup channels must never cross. An employee whose own mapping says «تلفن IP»
+# has no browser SIP registration at all — ``webrtc_softphone.access_state`` refuses it —
+# so the only thing this app may publish to that browser is ``navatel_phone_notice``, and
+# that payload carries no SIP identity and no call control. The desk phone rings, and the
+# call is answered and ended there.
+
+USER_IP = "navatel.test.ip@example.test"
+USER_IP_OTHER = "navatel.test.ip.b@example.test"
+EXT_IP = "991001"
+EXT_IP_OTHER = "991002"
+CONTACT_IP_NUMBER = "+989121234590"
+LEAD_IP_NUMBER = "+989121234591"
+AMBIGUOUS_IP_NUMBER = "+989121234592"
+
+
+class TestNavatelIpPhoneNotice(IntegrationTestCase):
+    def setUp(self):
+        super().setUp()
+        configure_settings(
+            enabled=1,
+            api_enabled=1,
+            api_token=API_TOKEN,
+            webhook_enabled=1,
+            webhook_api_key=WEBHOOK_KEY,
+            crm_base_url="https://erp.example.test",
+        )
+        self.network = patch(
+            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            side_effect=AssertionError("network is blocked in tests"),
+        )
+        self.network.start()
+        self.addCleanup(self.network.stop)
+        self.realtime = patch("frappe.publish_realtime")
+        self.realtime_mock = self.realtime.start()
+        self.addCleanup(self.realtime.stop)
+        self.user = _make_user(USER_IP, "Navatel Ip Phone")
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        frappe.db.delete("Navatel User Mapping", {"user": ("in", (USER_IP, USER_IP_OTHER))})
+        super().tearDown()
+
+    # ------------------------------------------------------------- helpers
+
+    def _mapping(self, user: str = None, extension: str = EXT_IP, **values):
+        return _make_mapping(user or self.user, extension, device_mode=DEVICE_IP_PHONE, **values)
+
+    def _ring(self, call_id: str, source: str, destination: str = EXT_IP, **extra):
+        payload, status = handle_webhook_call(
+            _webhook_body(callID=call_id, source=source, destination=destination, **extra),
+            _auth_header(),
+        )
+        self.assertEqual(status, 200, payload)
+        return payload
+
+    def _published(self, event: str):
+        return [
+            call
+            for call in self.realtime_mock.call_args_list
+            if call.args and call.args[0] == event
+        ]
+
+    def _notices(self):
+        from smartprocess_navatel.integrations.navatel.notify import REALTIME_PHONE_EVENT
+
+        return self._published(REALTIME_PHONE_EVENT)
+
+    def _sip_popups(self):
+        from smartprocess_navatel.integrations.navatel.notify import REALTIME_POPUP_EVENT
+
+        return self._published(REALTIME_POPUP_EVENT)
+
+    def _sip_updates(self):
+        from smartprocess_navatel.integrations.navatel.notify import REALTIME_UPDATE_EVENT
+
+        return self._published(REALTIME_UPDATE_EVENT)
+
+    def _contact(self, first_name: str, number: str, **extra):
+        return frappe.get_doc(
+            {
+                "doctype": "Contact",
+                "first_name": first_name,
+                "phone_nos": [{"phone": number, "is_primary_phone": 1}],
+                **extra,
+            }
+        ).insert(ignore_permissions=True)
+
+    # -------------------------------------------------------- routing
+
+    def test_ip_phone_mode_publishes_only_the_informational_notice(self):
+        self._mapping()
+        self._ring("nav-ip-ring", "09121234590")
+
+        notices = self._notices()
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].kwargs["user"], self.user)
+        # Neither interactive channel is used: this browser owns no SIP session.
+        self.assertEqual(self._sip_popups(), [])
+        self.assertEqual(self._sip_updates(), [])
+
+        notice = notices[0].kwargs["message"]
+        self.assertEqual(notice["mode"], "ip_phone")
+        self.assertEqual(notice["event"], "ip_phone_call")
+        self.assertEqual(notice["event_type"], "ringing")
+        self.assertEqual(notice["direction"], "Incoming")
+        self.assertEqual(notice["internal_label"], "Navatel Ip Phone")
+
+    def test_the_notice_carries_no_sip_identity_and_no_call_control(self):
+        self._mapping(sip_enabled=1, sip_username="9899100100", sip_password="ip-phone-secret")
+        self._ring("nav-ip-secret", "09121234590")
+
+        notice = self._notices()[0].kwargs["message"]
+        # No SIP identity, no transport detail and no internal leg: the popup has nothing
+        # to answer or reject with, because the desk phone is the device on the call.
+        for forbidden in (
+            "sip_username",
+            "sip_password",
+            "sip_password_set",
+            "wss_url",
+            "to_number",
+            "extension",
+            "state_token",
+        ):
+            self.assertNotIn(forbidden, notice)
+        self.assertNotIn("ip-phone-secret", json.dumps(notice, ensure_ascii=False))
+
+    def test_the_notice_goes_only_to_the_mapped_employee(self):
+        self._mapping()
+        other = _make_user(USER_IP_OTHER, "Navatel Ip Other")
+        self._mapping(user=other, extension=EXT_IP_OTHER)
+
+        self._ring("nav-ip-two", "09121234590")
+
+        notices = self._notices()
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].kwargs["user"], self.user)
+
+    def test_answer_and_hangup_stay_on_the_notice_channel(self):
+        self._mapping()
+        self._ring("nav-ip-live", "09121234590")
+        self._ring("nav-ip-live", "09121234590", eventType="answer")
+        self._ring(
+            "nav-ip-live", "09121234590", eventType="hangup", state="answered", duration=9
+        )
+
+        kinds = [row.kwargs["message"]["event_type"] for row in self._notices()]
+        self.assertEqual(kinds, ["ringing", "answer", "hangup"])
+        self.assertEqual(self._sip_popups(), [])
+        self.assertEqual(self._sip_updates(), [])
+        self.assertEqual(frappe.db.count("CRM Call Log", {"id": "nav-ip-live"}), 1)
+        name = frappe.db.get_value("CRM Call Log", {"id": "nav-ip-live"}, "name")
+        self.assertEqual(frappe.db.get_value("CRM Call Log", name, "status"), "Completed")
+
+    def test_the_channel_follows_the_device_mode(self):
+        """One call, one popup: the notice is replaced by the SIP popup, never joined."""
+        self._mapping()
+        self._ring("nav-ip-mode-a", "09129990002")
+        self.assertEqual(len(self._notices()), 1)
+        self.assertEqual(self._sip_popups(), [])
+
+        row = frappe.get_doc("Navatel User Mapping", {"user": self.user})
+        row.device_mode = DEVICE_BROWSER
+        row.save(ignore_permissions=True)
+        phonebook.invalidate()
+
+        self._ring("nav-ip-mode-b", "09129990003")
+        self.assertEqual(len(self._sip_popups()), 1)
+        self.assertEqual(len(self._notices()), 1)
+
+    # ------------------------------------------------- display scope
+
+    def _configure(self, **values):
+        configure_settings(
+            enabled=1,
+            api_enabled=1,
+            api_token=API_TOKEN,
+            webhook_enabled=1,
+            webhook_api_key=WEBHOOK_KEY,
+            crm_base_url="https://erp.example.test",
+            **values,
+        )
+
+    def _set_scope(self, code):
+        """Store «نمایش اعلان تماس در» in whichever spelling this site accepts.
+
+        A site whose DocType has not been migrated still offers the older option text, and
+        the older list had no equivalent for «فقط ERPNext». That single case is skipped
+        rather than tested against a value that means something else.
+        """
+        value = surface_value("call_popup_scope", code)
+        if value is None:
+            self.skipTest(f"this site's Navatel Settings cannot store {code} yet")
+        self._configure(call_popup_scope=value)
+
+    def _crm_rows(self, provider_call_id: str):
+        name = frappe.db.get_value("CRM Call Log", {"id": provider_call_id}, "name")
+        if not name:
+            return []
+        return frappe.get_all(
+            "CRM Notification", filters={"to_user": self.user, "reference_name": name}
+        )
+
+    def test_scope_off_silences_both_surfaces_and_still_records_the_call(self):
+        self._mapping()
+        self._set_scope(SURFACE_OFF)
+        self._ring("nav-ip-scope-off", "09121234595")
+
+        self.assertEqual(self._notices(), [])
+        self.assertEqual(self._crm_rows("nav-ip-scope-off"), [])
+        # Disabling the display touches nothing else: the call is still stored, and no
+        # interactive SIP popup is invented for an IP-phone user.
+        self.assertEqual(frappe.db.count("CRM Call Log", {"id": "nav-ip-scope-off"}), 1)
+        self.assertEqual(self._sip_popups(), [])
+
+    def test_scope_erpnext_only_keeps_the_desk_notice_and_drops_the_crm_row(self):
+        self._mapping()
+        self._set_scope(SURFACE_ERPNEXT)
+        self._ring("nav-ip-scope-desk", "09121234596")
+
+        # The notice is still published to the user; whether Desk or CRM draws it is
+        # decided in the browser from the same scope.
+        self.assertEqual(len(self._notices()), 1)
+        self.assertEqual(self._crm_rows("nav-ip-scope-desk"), [])
+
+    def test_scope_crm_only_keeps_both_the_notice_and_the_crm_row(self):
+        self._mapping()
+        self._set_scope(SURFACE_CRM)
+        self._ring("nav-ip-scope-crm", "09121234597")
+
+        self.assertEqual(len(self._notices()), 1)
+        self.assertEqual(len(self._crm_rows("nav-ip-scope-crm")), 1)
+
+    def test_scope_both_keeps_both(self):
+        self._mapping()
+        self._set_scope(SURFACE_BOTH)
+        self._ring("nav-ip-scope-both", "09121234598")
+
+        self.assertEqual(len(self._notices()), 1)
+        self.assertEqual(len(self._crm_rows("nav-ip-scope-both")), 1)
+
+    def test_the_scope_never_reaches_a_webrtc_call(self):
+        """The setting governs the informational notice, never the browser's own call."""
+        self._mapping()
+        row = frappe.get_doc("Navatel User Mapping", {"user": self.user})
+        row.device_mode = DEVICE_BROWSER
+        row.save(ignore_permissions=True)
+        phonebook.invalidate()
+        self._set_scope(SURFACE_OFF)
+        self._ring("nav-ip-scope-sip", "09121234599")
+
+        # The interactive popup is the call's own control surface; turning a display
+        # preference off must not take away the ability to answer.
+        self.assertEqual(len(self._sip_popups()), 1)
+        self.assertEqual(self._notices(), [])
+
+    # -------------------------------------------------------- caller
+
+    def test_a_known_caller_is_resolved_by_the_central_phonebook(self):
+        self._mapping()
+        contact = self._contact("Ip Phone Caller", CONTACT_IP_NUMBER)
+
+        # The caller arrives in the national shape while the Contact stores E.164, and the
+        # notice must still name it — that is what the central identity layer is for.
+        self._ring("nav-ip-known", "09121234590")
+
+        notice = self._notices()[0].kwargs["message"]
+        self.assertEqual(notice["reference_doctype"], "Contact")
+        self.assertEqual(notice["reference_docname"], contact.name)
+        self.assertEqual(notice["party_name"], "Ip Phone Caller")
+        self.assertEqual(notice["party_number"], "09121234590")
+        self.assertFalse(notice["party_ambiguous"])
+
+    def test_an_unknown_caller_is_named_anonymously(self):
+        self._mapping()
+        self._ring("nav-ip-anon", "09129990001")
+
+        notice = self._notices()[0].kwargs["message"]
+        self.assertEqual(notice["party_name"], "شماره ناشناس")
+        self.assertIsNone(notice["reference_doctype"])
+        self.assertIsNone(notice["reference_docname"])
+        self.assertEqual(notice["party_number"], "09129990001")
+
+    def test_an_ambiguous_caller_is_never_guessed(self):
+        self._mapping()
+        self._contact("Ip Ambiguous One", AMBIGUOUS_IP_NUMBER)
+        self._contact("Ip Ambiguous Two", AMBIGUOUS_IP_NUMBER)
+
+        self._ring("nav-ip-amb", "09121234592")
+
+        notice = self._notices()[0].kwargs["message"]
+        self.assertTrue(notice["party_ambiguous"])
+        self.assertIsNone(notice["reference_doctype"])
+        self.assertIsNone(notice["reference_docname"])
+
+    def test_the_notice_never_discloses_a_record_the_employee_cannot_read(self):
+        """A Sales User may not read another user's CRM Lead, so the popup stays anonymous."""
+        self._mapping()
+        lead = frappe.get_doc(
+            {
+                "doctype": "CRM Lead",
+                "naming_series": "CRM-LEAD-.YYYY.-",
+                "first_name": "Ip Phone Private Lead",
+                "mobile_no": LEAD_IP_NUMBER,
+            }
+        ).insert(ignore_permissions=True)
+
+        self._ring("nav-ip-denied", "09121234591")
+
+        notice = self._notices()[0].kwargs["message"]
+        self.assertIsNone(notice["reference_doctype"])
+        self.assertEqual(notice["party_name"], "شماره ناشناس")
+        self.assertNotIn(lead.name, json.dumps(notice, ensure_ascii=False))
+
+    # -------------------------------------------------------- no registration
+
+    def test_ip_phone_mode_never_registers_the_browser(self):
+        from smartprocess_navatel.integrations.navatel.webrtc_softphone import (
+            REASON_DEVICE_IP_PHONE,
+            access_state,
+        )
+
+        configure_settings(
+            enabled=1,
+            api_enabled=1,
+            sip_enabled=1,
+            sip_domain="pbx.example.test",
+            sip_server_host="pbx.example.test",
+            sip_port=5060,
+            sip_transport="TCP",
+            sip_register_expires=120,
+            webrtc_enabled=1,
+            websocket_url="wss://pbx.example.test/ws",
+        )
+        self._mapping(sip_enabled=1, sip_username="9899100100", sip_password="ip-secret")
+
+        state = access_state(self.user)
+        self.assertFalse(state["allowed"])
+        self.assertEqual(state["reason"], REASON_DEVICE_IP_PHONE)
+        self.assertEqual(state["device_mode"], DEVICE_IP_PHONE)
+        # Nothing a browser could register with is handed out.
+        self.assertIsNone(state["sip_username"])
+        self.assertNotIn("ip-secret", json.dumps(state, ensure_ascii=False))

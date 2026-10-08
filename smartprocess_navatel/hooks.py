@@ -17,7 +17,63 @@ before_uninstall = "smartprocess_navatel.install.before_uninstall"
 # core edit. See integrations/navatel/router.py.
 before_request = ["smartprocess_navatel.integrations.navatel.router.before_request"]
 
-# Keep the CRM Form Scripts (click-to-call + incoming-call popup) in sync.
+# The browser phone. A Frappe user works in either the Desk or the Frappe CRM shell and
+# both are single-page apps, so each shell loads one controller: it owns the single
+# JsSIP user agent for that browser document and shows the call popup from there.
+#
+#   * Desk            -> the app_include_js hook below (desk.html renders it).
+#   * Frappe CRM      -> the page_renderer hook below, because the CRM shell is a plain
+#                        HTML file that app_include_js and web_include_js never reach.
+#   * /navatel_softphone -> includes the same files itself; it is a view of the one
+#                        controller, never a second phone.
+#
+# The vendor bundle comes first: the controller refuses to initialize without JsSIP.
+# ``navatel_call_actions.js`` next: it publishes the one «تماس» action every call button
+# in the app uses, and the informational popup for an incoming «تلفن IP» call.
+# ``navatel_dialer.js`` last: the dial pad is a view on top of both, and it mounts only
+# after the action it dials through exists.
+app_include_js = [
+	"/assets/smartprocess_navatel/js/vendor/jssip-3.13.8.min.js",
+	"/assets/smartprocess_navatel/js/navatel_softphone.js",
+	"/assets/smartprocess_navatel/js/navatel_call_actions.js",
+	"/assets/smartprocess_navatel/js/navatel_dialer.js",
+]
+
+# The call button on the ERPNext forms that carry a party's phone number. These pages are
+# Desk pages, so the button is added through ``frappe.ui.form.on`` in a file this app
+# owns — no core form is edited and no Custom Script document is created.
+doctype_js = {
+	"Contact": "public/js/navatel_party_call.js",
+	"Customer": "public/js/navatel_party_call.js",
+	"Supplier": "public/js/navatel_party_call.js",
+	"Lead": "public/js/navatel_party_call.js",
+	"CRM Call Log": "public/js/navatel_party_call.js",
+}
+
+# The call-back action on the Desk Call Log list. Desk renders list rows itself and has
+# no per-row action slot either, so the action appears for the selected row.
+doctype_list_js = {
+	"CRM Call Log": "public/js/navatel_call_log_list.js",
+}
+
+# See integrations/navatel/renderers.py. It applies to the CRM shell route only.
+page_renderer = ["smartprocess_navatel.integrations.navatel.renderers.NavatelAppShell"]
+
+# A browser tab holds its SIP registration for a whole session, so it has to learn when
+# its own device mode stops being «کامپیوتر / WebRTC». These events are a wake-up call
+# with an empty payload: the tab re-reads its own state, with its own permissions, and
+# then drops the registration instead of holding the extension until it expires.
+doc_events = {
+	"Navatel User Mapping": {
+		"on_update": "smartprocess_navatel.integrations.navatel.webrtc_softphone.notify_mapping_changed",
+		"on_trash": "smartprocess_navatel.integrations.navatel.webrtc_softphone.notify_mapping_changed",
+	},
+	"Navatel Settings": {
+		"on_update": "smartprocess_navatel.integrations.navatel.webrtc_softphone.notify_settings_changed",
+	},
+}
+
+# Keep the CRM Form Scripts and List Scripts (call action + call-back) in sync.
 after_migrate = [
 	"smartprocess_navatel.integrations.navatel.form_scripts.sync_form_scripts",
 	"smartprocess_navatel.navatel_navigation.sync_navatel_sidebars",
@@ -152,13 +208,18 @@ scheduler_events = {
 # -----------
 # Permissions evaluated in scripted ways
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+# CRM gives every «Sales User» read access to every «CRM Call Log», so a salesperson could
+# read a colleague's calls by removing the list filter or by calling the API directly.
+# These two hooks are Frappe's supported place to scope that: the query condition narrows
+# every list / report-view / export query, and the has_permission check refuses one
+# document. A management role keeps the full view. See integrations/navatel/permissions.py.
+permission_query_conditions = {
+	"CRM Call Log": "smartprocess_navatel.integrations.navatel.permissions.get_call_log_permission_query_conditions",
+}
+
+has_permission = {
+	"CRM Call Log": "smartprocess_navatel.integrations.navatel.permissions.has_call_log_permission",
+}
 
 # Document Events
 # ---------------
@@ -196,7 +257,8 @@ scheduler_events = {
 # Testing
 # -------
 
-# before_tests = "smartprocess_navatel.install.before_tests"
+# Refuse to run this app's tests on a production site, before any test data is created.
+before_tests = "smartprocess_navatel.tests.guard.assert_test_environment"
 
 # Extend DocType Class
 # ------------------------------
@@ -214,6 +276,15 @@ scheduler_events = {
 # User links. Subclassing is Frappe's supported mechanism; no CRM core file is edited.
 override_doctype_class = {
 	"CRM Call Log": "smartprocess_navatel.overrides.NavatelCRMCallLog",
+}
+
+# CRM's activity timeline builds a Lead's / Deal's Call Log list with ``frappe.db.get_all``
+# and ``frappe.qb``, which bypass ``permission_query_conditions`` and ``has_permission``.
+# This override puts one filter in front of that method, using the same central permission
+# policy, so a call routed to a colleague cannot leak through the timeline either. See
+# integrations/navatel/crm_timeline.py. Removing this entry restores CRM's own behaviour.
+override_whitelisted_methods = {
+	"crm.api.activities.get_activities": "smartprocess_navatel.integrations.navatel.crm_timeline.get_activities",
 }
 #
 # override_whitelisted_methods = {

@@ -13,6 +13,8 @@ from frappe import _
 
 from smartprocess_navatel.integrations.navatel.config import load_config
 from smartprocess_navatel.integrations.navatel.mapping import (
+    DEVICE_DEFAULT,
+    DEVICE_MODES,
     MAPPING,
     REASON_MULTIPLE,
     REASON_NONE,
@@ -56,6 +58,8 @@ def get_my_phone() -> dict:
         "sip_username": (row or {}).get("sip_username") or "",
         "sip_enabled": bool((row or {}).get("sip_enabled")) if row else False,
         "sip_password_set": sip.has_password,
+        "device_mode": (row or {}).get("device_mode") or DEVICE_DEFAULT,
+        "device_modes": list(DEVICE_MODES),
         "default_outgoing": bool((row or {}).get("default_outgoing")) if row else False,
         "effective_extension": extension or "",
         "resolution": reason,
@@ -64,6 +68,9 @@ def get_my_phone() -> dict:
         "dial_format_configured": bool(config.dial_number_format),
         "sip_missing_labels": missing_identity_fields(sip),
         "sip_service": _phone_facing_sip(sip),
+        # Boolean-free summary of the browser softphone: the page only needs to know
+        # whether to offer its link, and why not when it cannot.
+        "softphone": _softphone_summary(user),
     }
 
 
@@ -75,6 +82,7 @@ def save_my_phone(
     enabled: int = 1,
     sip_password: str | None = None,
     clear_sip_password: int = 0,
+    device_mode: str | None = None,
 ) -> dict:
     """Create or update only the current user's own mapping.
 
@@ -102,10 +110,30 @@ def save_my_phone(
     doc.sip_username = (sip_username or "").strip() or None
     doc.sip_enabled = 1 if int(sip_enabled or 0) else 0
     doc.enabled = 1 if int(enabled or 0) else 0
+    doc.device_mode = _device_mode(device_mode, doc.get("device_mode"))
     _apply_password(doc, sip_password, clear_sip_password)
     doc.save(ignore_permissions=True)
     frappe.db.commit()
     return get_my_phone()
+
+
+def _device_mode(requested: str | None, current: str | None) -> str:
+    """Accept only a real device mode. An unknown or absent value changes nothing.
+
+    A caller cannot switch a user onto a value this app does not support, so a
+    simultaneous mode cannot be smuggled in through the self-service API.
+    """
+    value = (requested or "").strip()
+    if not value:
+        return (current or "").strip() or DEVICE_DEFAULT
+    if value not in DEVICE_MODES:
+        frappe.throw(
+            _("«روش استفاده از تلفن» فقط می‌تواند یکی از این مقادیر باشد: {0}").format(
+                "، ".join(DEVICE_MODES)
+            ),
+            frappe.ValidationError,
+        )
+    return value
 
 
 @frappe.whitelist()
@@ -140,7 +168,7 @@ def _primary_mapping(user: str) -> dict | None:
     rows = frappe.get_all(
         MAPPING,
         filters={"user": user, "enabled": 1},
-        fields=["name", "extension", "sip_username", "sip_enabled", "default_outgoing"],
+        fields=["name", "extension", "sip_username", "sip_enabled", "device_mode", "default_outgoing"],
         order_by="default_outgoing desc, modified desc",
     )
     if not rows:
@@ -148,6 +176,26 @@ def _primary_mapping(user: str) -> dict | None:
     if len(rows) == 1:
         return rows[0]
     return next((row for row in rows if row.default_outgoing), None)
+
+
+def _softphone_summary(user: str) -> dict:
+    """Whether the browser softphone link should be offered, and the reason either way.
+
+    Imported here rather than at module import time so this page keeps working even if the
+    optional WebRTC module cannot be imported.
+    """
+    try:
+        from smartprocess_navatel.integrations.navatel.webrtc_softphone import access_state
+
+        state = access_state(user)
+        return {
+            "allowed": state["allowed"],
+            "state": state["state"],
+            "reason": state["reason"],
+            "reason_label": state["reason_label"],
+        }
+    except Exception:
+        return {"allowed": False, "state": "", "reason": "", "reason_label": ""}
 
 
 def _phone_facing_sip(sip) -> list[dict]:

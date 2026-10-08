@@ -3,3 +3,7 @@ Navatel User Mapping,نگاشت کاربران/داخلی‌ها
 Navatel API Log,لاگ API نواتل
 Navatel Webhook Event,رویداد Webhook نواتل
 Navatel,نواتل
+navatel_both,در CRM و ERPNext
+navatel_crm,فقط CRM
+navatel_erpnext,فقط ERPNext
+navatel_off,غیرفعال

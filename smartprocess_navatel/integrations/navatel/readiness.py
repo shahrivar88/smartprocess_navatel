@@ -24,9 +24,10 @@ STATUS_RULES = {
     "missed_calls_status": ("api_enabled", (*API_BASE, "api_token", "missed_calls_endpoint")),
     "webhook_status": ("webhook_enabled", ("webhook_api_key", "webhook_auth_mode")),
     "sip_configuration_status": ("sip_enabled", SIP_BASE),
-    # WebRTC needs shared infrastructure (the real WSS endpoint). Per-employee SIP
-    # credentials come from Navatel User Mapping and are not a global requirement.
-    "webrtc_configuration_status": ("webrtc_enabled", ("websocket_url",)),
+    # WebRTC needs shared infrastructure: the real WSS endpoint of the PBX and the SIP
+    # domain every browser builds its register URI from. Per-employee SIP credentials
+    # come from Navatel User Mapping and are not a global requirement.
+    "webrtc_configuration_status": ("webrtc_enabled", ("websocket_url", "sip_domain")),
     "recording_status": (
         "recording_enabled",
         ("api_token", "recording_download_endpoint", "recording_storage_mode", "request_timeout"),

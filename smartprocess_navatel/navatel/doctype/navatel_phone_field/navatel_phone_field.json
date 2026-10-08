@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-10-06 20:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "reference_doctype",
+  "fieldname",
+  "column_break_main",
+  "label",
+  "priority",
+  "section_break_child",
+  "table_fieldname",
+  "table_phone_field"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "فعال"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "DocType",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fieldname",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "نام فیلد (Fieldname)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "برچسب نمایشی"
+  },
+  {
+   "default": "50",
+   "description": "کمتر = بالاتر. بین ۱ تا ۹۹.",
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "اولویت"
+  },
+  {
+   "fieldname": "section_break_child",
+   "fieldtype": "Section Break",
+   "label": "حالت جدول فرزند (اختیاری)"
+  },
+  {
+   "description": "اگر فیلد بالا یک Table باشد، نام فیلد جدول فرزند و نام فیلد شمارهٔ داخل آن را اینجا وارد کنید.",
+   "fieldname": "table_fieldname",
+   "fieldtype": "Data",
+   "label": "نام فیلد جدول (Table Fieldname)"
+  },
+  {
+   "fieldname": "table_phone_field",
+   "fieldtype": "Data",
+   "label": "فیلد شماره در جدول فرزند"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-10-06 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Navatel",
+ "name": "Navatel Phone Field",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import validate_phone_number
 
+from smartprocess_navatel.integrations.navatel.mapping import DEVICE_DEFAULT, DEVICE_MODES
+
 # Optional per-user overrides of the shared SIP service values. An empty override
 # always means «use the shared value from Navatel Settings».
 OVERRIDE_HOST_FIELDS = (
@@ -21,6 +23,7 @@ class NavatelUserMapping(Document):
     def validate(self):
         self.extension = (self.extension or "").strip()
         self.sip_username = (self.sip_username or "").strip() or None
+        self.device_mode = (self.device_mode or "").strip() or DEVICE_DEFAULT
         self._validate_extension_format()
         self._validate_agent()
         self._validate_duplicate()
@@ -28,6 +31,7 @@ class NavatelUserMapping(Document):
         self._validate_extension_owner()
         self._validate_single_default()
         self._validate_sip()
+        self._validate_device_mode()
         self._validate_overrides()
 
     def _validate_extension_format(self):
@@ -109,6 +113,21 @@ class NavatelUserMapping(Document):
             return
         if not self.sip_username:
             frappe.throw(_("برای فعال‌سازی SIP این کاربر، «نام کاربری SIP» الزامی است"))
+
+    def _validate_device_mode(self):
+        """One device mode at a time. «هر دو» is not a supported value yet.
+
+        Navatel has not confirmed whether a single SIP username may be registered by the
+        desk phone and a browser at the same time, nor how an incoming call is forked, so
+        a simultaneous value must not be selectable and must not be accepted from an API
+        caller either.
+        """
+        if self.device_mode not in DEVICE_MODES:
+            frappe.throw(
+                _("«{0}» فقط می‌تواند یکی از این مقادیر باشد: {1}").format(
+                    self.meta.get_label("device_mode"), "، ".join(DEVICE_MODES)
+                )
+            )
 
     def _validate_overrides(self):
         """Per-user overrides are optional, but must be well-formed when filled."""

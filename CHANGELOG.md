@@ -2,6 +2,94 @@
 
 All notable changes to `smartprocess_navatel`.
 
+## 1.1.0
+
+The release that finishes the phone: a browser softphone, a floating dialer, one central
+phonebook resolver, a scoped `CRM Call Log` permission and a settings form that shows two
+Checkboxes instead of a four-option Select — while the stored value stays the single code
+1.0.0 already wrote.
+
+### Added
+
+- **Browser softphone (WebRTC).** One controller per browser document
+  (`public/js/navatel_softphone.js`) holds the single JsSIP user agent, registers over the
+  configured WSS endpoint and draws the incoming-call popup. `webrtc_softphone.py` decides
+  who may register and hands out the SIP credentials once, over POST, to the signed-in
+  user's own mapping only.
+- **One phone across tabs.** An exclusive Web Lock elects one primary tab per account; every
+  other tab is a follower that mirrors the call state over a `BroadcastChannel` and forwards
+  Answer / Reject / Hangup to the primary. When the primary closes, the next tab takes over.
+  A browser without Web Locks falls back to a channel claim.
+- **Device mode per employee.** `Navatel User Mapping.device_mode` chooses between
+  `تلفن IP` (a desk phone; the browser must not register) and `کامپیوتر / WebRTC` (the
+  browser registers). A mode change invalidates a live registration in seconds through a
+  targeted realtime wake-up plus a short poll — the password never takes part in it.
+- **Floating dialer.** A singleton dial pad with a phonebook search, a live number name and
+  the call state, docked at the physical left edge and stepping over Desk's own sidebar.
+  Closing the panel never ends a call.
+- **One call action for every call button.** `navatel_call_actions.js` publishes
+  `window.NavatelCall`, which asks the server which transport the signed-in user's own mode
+  requires. The Desk forms Contact / Customer / Supplier / Lead / CRM Call Log get the
+  «تماس» button through `doctype_js`, and the Desk Call Log list gets a «تماس مجدد»
+  selection action through `doctype_list_js` — no core form and no Custom Script document.
+- **Central phonebook resolver.** `phonebook.py` answers one question for one number: is it
+  one of our own identities, or which external party is it, and how should it be shown. It
+  reads internal identities from `Navatel User Mapping` only, external parties from a fixed
+  source list plus the fields an operator allows in «فیلدهای تلفن اضافی» (the new
+  `Navatel Phone Field` DocType), reports a multi-match as ambiguous instead of guessing, and
+  filters every candidate through `frappe.has_permission`. One answer is remembered for the
+  rest of a request and never beyond it.
+- **Scoped `CRM Call Log` access.** `permissions.py` narrows the list with
+  `permission_query_conditions` and refuses a single document with `has_permission`: a
+  `System Manager` or `Sales Manager` keeps the full view, everyone else sees a call only as
+  its routed receiver, its caller or its owner. `crm_timeline.py` puts the same rule in front
+  of `crm.api.activities.get_activities` through `override_whitelisted_methods`, so the
+  timeline cannot leak a call that the list already hides. No DocPerm is rewritten.
+- **Read-only Call Log audit.** `audit.py` classifies every stored row as
+  `DEFINITE_INTERNAL_LEG`, `DEFINITE_EXTERNAL_CALL` or `AMBIGUOUS` from evidence, and writes
+  nothing.
+- **Two Checkboxes over the one stored value.** The «نمایش و اعلان تماس» section shows
+  «نمایش در CRM» and «نمایش در ERPNext» for both the incoming-call popup and the floating
+  dialer, while `call_popup_scope` and `dialer_scope` keep their four documented codes.
+- **Phonebook tab and `Navatel Phone Field`.** A tenth settings tab holds
+  `party_resolver_enabled`, the external and internal display shapes, the match limit, the
+  «تماس مجدد» switch and the phone-field allowlist.
+- **Tests.** `tests/guard.py` refuses to run on a production site; `tests/js/` runs the real
+  form and controller files under Node; `test_webrtc_softphone.py`,
+  `test_dialer_and_timeline.py` and `test_call_log_audit.py` cover the new modules.
+- **Vendored JsSIP 3.13.8** (`public/js/vendor/jssip-3.13.8.min.js`, MIT) so the softphone
+  needs no build step.
+
+### Changed
+
+- `Navatel Settings` now has nine content tabs plus the advanced troubleshooting tab; the
+  «دفترچه تلفن» tab is new.
+- The CRM shell is attached through Frappe's supported `page_renderer` hook
+  (`renderers.py`), because `app_include_js` and `web_include_js` never reach CRM's plain
+  HTML shell. If CRM renames its shell, the phone is simply not attached — it cannot break
+  the page.
+- An outbound call can now be dialled from the browser or through Navatel Click-to-Dial; the
+  server decides from the caller's own mapping, and no surface re-implements that decision.
+- Settings saves publish `navatel_settings_changed` with an empty payload; each shell
+  re-reads its own scope with its own permissions.
+
+### Fixed
+
+- A tab no longer holds a SIP registration after its own device mode leaves
+  «کامپیوتر / WebRTC»: the mapping and settings saves publish an empty wake-up, and the tab
+  drops the registration itself instead of waiting for the register expiry.
+- The settings form can no longer show a choice the row does not make: the Checkbox pair is
+  derived from the stored code and written back as the same code, and is never stored a
+  second time.
+- A missing or unreadable provider answer is reported with an explicit wording instead of an
+  empty status or an invented SIP code.
+
+### Notes
+
+- `1.1.0` is source- and data-compatible with `1.0.0`: the DocTypes, the four scope codes and
+  every `Password` field are unchanged. `bench --site <site> migrate` runs the two new
+  patches (`add_call_log_party_fields`, `call_display_scopes`) and is idempotent.
+
 ## 1.0.0
 
 First production-ready baseline.

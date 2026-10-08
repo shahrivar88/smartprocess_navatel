@@ -8,9 +8,41 @@ from frappe.utils.data import get_url
 from smartprocess_navatel.integrations.navatel import status
 from smartprocess_navatel.integrations.navatel.client import MAX_TIMEOUT_SECONDS, MIN_TIMEOUT_SECONDS
 from smartprocess_navatel.integrations.navatel.endpoints import ENDPOINT_PLACEHOLDERS, endpoint_problem
+from smartprocess_navatel.integrations.navatel.mapping import (
+    DEFAULT_SURFACE_SCOPE,
+    LEGACY_SURFACE_SCOPES,
+    SURFACE_LABELS,
+    SURFACE_SCOPES,
+)
+from smartprocess_navatel.integrations.navatel.normalization import digits_only
+from smartprocess_navatel.integrations.navatel.phonebook import (
+    DEFAULT_DISPLAY_MODE,
+    DEFAULT_INTERNAL_DISPLAY_MODE,
+    DEFAULT_MAX_MATCHES,
+    DISPLAY_MODES,
+    INTERNAL_DISPLAY_MODES,
+    validate_allowlist_row,
+)
 from smartprocess_navatel.integrations.navatel.readiness import password_present, refresh_statuses
+from smartprocess_navatel.integrations.navatel.webrtc import validate_websocket_url
 
 WEBHOOK_PATH = "/api/navatel/Voip/Call/"
+
+# The realtime wake-up published when this document is saved. A browser reads «نمایش و
+# اعلان تماس» once and caches it, because a call event must never wait for a network round
+# trip; this empty message is what tells every open page that the cached answer may no
+# longer be true. It carries no data at all — the page re-reads only what it is already
+# allowed to read. It is separate from the softphone's own state wake-up so that a change
+# of meaning on either side can never silently stop invalidating the other.
+DISPLAY_SETTINGS_EVENT = "navatel_settings_changed"
+
+
+def _notify_display_settings_changed():
+    """One site-wide, empty wake-up. A save must never fail because a socket was down."""
+    try:
+        frappe.publish_realtime(DISPLAY_SETTINGS_EVENT, message={}, after_commit=True)
+    except Exception:
+        pass
 
 
 class NavatelSettings(Document):
@@ -23,8 +55,20 @@ class NavatelSettings(Document):
         self._validate_webhook()
         self._validate_reconciliation()
         self._validate_recording()
+        self._validate_phonebook()
+        self._normalize_surfaces()
         self.webhook_public_url = self._public_webhook_url()
         refresh_statuses(self, self.get_doc_before_save())
+
+    def on_update(self):
+        """Tell every open browser that the display settings may have changed.
+
+        The browser caches «نمایش و اعلان تماس» for the life of the page and re-reads it on
+        this one signal, so a scope changed while tabs are open takes effect on their next
+        call rather than on their next reload — which is the whole difference between the
+        setting and the behaviour agreeing, and two shells disagreeing.
+        """
+        _notify_display_settings_changed()
 
     def _validate_api(self):
         _require_https(self, "api_base_url")
@@ -55,11 +99,13 @@ class NavatelSettings(Document):
             frappe.throw(_("برای فعال‌سازی پراکسی خروجی، میزبان و پورت آن لازم است"))
 
     def _validate_webrtc(self):
-        url = (self.websocket_url or "").strip()
-        if url and not url.startswith(("ws://", "wss://")):
-            frappe.throw(_("آدرس WebSocket باید با ws:// یا wss:// شروع شود"))
-        if self.webrtc_enabled and not url:
-            frappe.throw(_("تا آدرس WebSocket / WSS وارد نشود، WebRTC قابل فعال‌سازی نیست"))
+        self.websocket_url = validate_websocket_url(self.websocket_url)
+        if self.webrtc_enabled and not self.websocket_url:
+            frappe.throw(_("تا «آدرس WSS نواتل» وارد نشود، WebRTC قابل فعال‌سازی نیست"))
+        if self.webrtc_enabled and not (self.sip_domain or "").strip():
+            frappe.throw(_("برای WebRTC، «دامنهٔ SIP» در برگهٔ SIP / PBX لازم است"))
+        if (self.turn_server or "").strip() and not (self.turn_username or "").strip():
+            frappe.throw(_("برای سرور TURN، نام کاربری و رمز TURN لازم است"))
 
     def _validate_webhook(self):
         if self.webhook_enabled and not password_present(self, "webhook_api_key"):
@@ -83,6 +129,115 @@ class NavatelSettings(Document):
         _require_https(self, "recording_base_url")
         if int(self.recording_retention_days or 0) < 0:
             frappe.throw(_("«{0}» نمی‌تواند منفی باشد").format(self.meta.get_label("recording_retention_days")))
+
+    def _validate_phonebook(self):
+        """The phonebook settings, checked where a mistake is cheap to fix.
+
+        The allowlist is the only place a System Manager may point the resolver at a field
+        of their own, so every row is validated against the installed schema before it can
+        be saved: a typo here would silently disable a number. Duplicates are refused
+        because two identical rows would resolve the same number twice and make an
+        unambiguous party look ambiguous.
+        """
+        for row in self.phone_field_allowlist or []:
+            validate_allowlist_row(row)
+
+        seen = set()
+        for row in self.phone_field_allowlist or []:
+            key = (
+                (row.reference_doctype or "").strip(),
+                (row.fieldname or "").strip(),
+                (row.table_fieldname or "").strip(),
+                (row.table_phone_field or "").strip(),
+            )
+            if key in seen:
+                frappe.throw(
+                    _("فیلد «{0}» در {1} دو بار در فهرست تلفن‌های اضافی آمده است").format(
+                        key[1], key[0]
+                    )
+                )
+            seen.add(key)
+
+        country = digits_only(self.default_country_code or "")
+        if not country:
+            frappe.throw(_("«{0}» باید کد کشور باشد").format(self.meta.get_label("default_country_code")))
+        # A field that an upgrade added has no value in an existing row. A missing value is
+        # replaced by its documented default so that an unrelated save cannot fail, and an
+        # untouched Check cannot be written back as «off» just because it rendered empty.
+        # A real choice — including an explicit «غیرفعال» — is never overwritten.
+        self._fill_phonebook_defaults()
+        if self.external_party_display not in DISPLAY_MODES:
+            frappe.throw(
+                _("«{0}» باید یکی از این مقادیر باشد: {1}").format(
+                    self.meta.get_label("external_party_display"), "، ".join(DISPLAY_MODES)
+                )
+            )
+        if self.internal_party_display not in INTERNAL_DISPLAY_MODES:
+            frappe.throw(
+                _("«{0}» باید یکی از این مقادیر باشد: {1}").format(
+                    self.meta.get_label("internal_party_display"), "، ".join(INTERNAL_DISPLAY_MODES)
+                )
+            )
+
+    def _fill_phonebook_defaults(self):
+        """Fill only what an upgrade left empty. Never overrides an operator's choice."""
+        for fieldname, default in (
+            ("party_resolver_enabled", 1),
+            ("call_log_callback_enabled", 1),
+        ):
+            if self.meta.has_field(fieldname) and self.get(fieldname) is None:
+                self.set(fieldname, default)
+        if not (self.default_country_code or "").strip():
+            self.default_country_code = self.meta.get_field("default_country_code").default or "98"
+        if not self.external_party_display:
+            self.external_party_display = DEFAULT_DISPLAY_MODE
+        if not self.internal_party_display:
+            self.internal_party_display = DEFAULT_INTERNAL_DISPLAY_MODE
+        if not self.phone_match_limit:
+            self.phone_match_limit = int(self.meta.get_field("phone_match_limit").default or DEFAULT_MAX_MATCHES)
+
+    def _normalize_surfaces(self):
+        """The «نمایش و اعلان تماس» settings, written in the one place that owns them.
+
+        A stored value is normalised rather than trusted: the stable code passes through, an
+        earlier version's Persian option text is translated to the code that text meant, and
+        an empty value becomes the field's own default. A value the DocType does not offer at
+        all is refused, because the browser reads an unknown scope as «allowed nowhere» and
+        the surface would go quiet without anyone being told why.
+
+        A site whose schema is still behind — one that has not run the migration which adds
+        the stable codes — offers the older option text, and may not have the newer field at
+        all. Such a field is left exactly as it was: nothing is invented for a field the
+        DocType does not define, and nothing is written in a spelling the schema would
+        refuse. That is what makes this change safe to deploy before the migration.
+        """
+        for fieldname in ("call_popup_scope", "dialer_scope"):
+            field = self.meta.get_field(fieldname)
+            if not field:
+                continue
+            offered = [line.strip() for line in (field.options or "").splitlines() if line.strip()]
+            stored = "" if self.get(fieldname) is None else str(self.get(fieldname)).strip()
+            if stored and stored not in offered and stored not in LEGACY_SURFACE_SCOPES:
+                frappe.throw(
+                    _("«{0}» باید یکی از این مقادیر باشد: {1}").format(
+                        self.meta.get_label(fieldname),
+                        "، ".join(SURFACE_LABELS.get(value, value) for value in offered),
+                    )
+                )
+            if not any(value in SURFACE_SCOPES for value in offered):
+                # This site's option list is still the older one. Leave the value alone;
+                # the stable codes arrive with the migration.
+                continue
+            if stored in LEGACY_SURFACE_SCOPES:
+                self.set(fieldname, LEGACY_SURFACE_SCOPES[stored])
+            elif not stored:
+                self.set(fieldname, field.default or DEFAULT_SURFACE_SCOPE)
+
+        # A Check that an upgrade added has no value in an existing row. A missing value is
+        # replaced by its documented default so that an unrelated save cannot fail, and an
+        # untouched Check is never written back as «off» just because it rendered empty.
+        if self.meta.has_field("dial_actions_enabled") and self.get("dial_actions_enabled") is None:
+            self.set("dial_actions_enabled", 1)
 
 
 def _require_https(doc, fieldname: str):

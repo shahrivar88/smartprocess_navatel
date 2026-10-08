@@ -1,16 +1,23 @@
-"""Route an incoming Navatel call to the mapped employee and notify only that user.
+"""Route an incoming Navatel call to the mapped employee and tell only that user.
 
-Three channels are used, all standard:
-- ``frappe.publish_realtime("navatel_incoming_call", user=<the one employee>)`` opens
-  the popup. The CRM Form Script shipped by this app listens for it while a Lead, Deal,
-  Contact or Organization form is open; see ``form_scripts`` for that limitation.
-- ``frappe.publish_realtime("navatel_call_update", user=<the same employee>)`` carries
-  answer/hangup. The same Form Script updates (or closes) the popup it already opened,
-  so a second popup is never created for one call.
-- A native ``CRM Notification`` row for every routed incoming call. The CRM shell shows
-  it in its own notifications panel, whose ``crm_notification`` realtime listener is
-  mounted on every page. It links to the caller's Lead/Deal when there is one and to the
-  CRM Call Log otherwise, so the panel reacts on all pages without any core edit.
+Two popup channels, deliberately separate
+-----------------------------------------
+A call reaches an employee either on the browser softphone or on an IP phone, and the
+two need different popups:
+
+* **WebRTC** — the browser holds the SIP user agent, so it receives the INVITE itself and
+  owns Answer/Reject. ``frappe.publish_realtime("navatel_incoming_call")`` opens the
+  interactive SIP popup, and ``navatel_call_update`` carries answer/hangup into it.
+* **IP phone** — the browser must NOT register, and the Yealink rings. ``navatel_phone_
+  notice`` opens an *informational* popup with no SIP control at all; the call is
+  answered and ended on the desk phone.
+
+The channel is chosen from the employee's own ``device_mode``, so there is exactly one
+popup per call and it is always the right kind.
+
+Plus one native ``CRM Notification`` row for every routed incoming call. The CRM shell
+shows it in its own notifications panel, whose ``crm_notification`` realtime listener is
+mounted on every page, so the panel reacts on all pages without any core edit.
 
 Everything is user-scoped. There is no room broadcast, no fallback to Administrator and
 no fallback to the shared ``operator_from`` number: an unmapped, shared or ambiguous
@@ -20,20 +27,33 @@ extension simply gets no notification, and the call is still stored.
 import frappe
 
 from smartprocess_navatel.integrations.navatel.events import crm_direction, crm_status
-from smartprocess_navatel.integrations.navatel.mapping import user_for_extension
-from smartprocess_navatel.integrations.navatel.normalization import (
-    format_for_display,
-    match_candidates,
-    normalize_phone,
+from smartprocess_navatel.integrations.navatel.mapping import (
+    DEVICE_BROWSER,
+    SHELL_CRM,
+    SURFACE_OFF,
+    device_mode_for_user,
+    normalize_surface_scope,
+    surface_allows,
+    user_for_extension,
 )
+from smartprocess_navatel.integrations.navatel.normalization import format_for_display, normalize_phone
 
+# The interactive SIP popup, shown only to a browser that really holds the call.
 REALTIME_POPUP_EVENT = "navatel_incoming_call"
 REALTIME_UPDATE_EVENT = "navatel_call_update"
 # Backward-compatible alias: the popup event is the name the Form Script binds first.
 REALTIME_EVENT = REALTIME_POPUP_EVENT
+# The informational popup for an IP-phone call. Kept as its own event so the two paths
+# can never be confused, and so a browser that must not register never tries to.
+REALTIME_PHONE_EVENT = "navatel_phone_notice"
+
 NOTIFICATION_TYPE = "Assignment"
 LINKABLE_DOCTYPES = {"CRM Lead", "CRM Deal"}
 UNKNOWN_CALLER = "شماره ناشناس"
+# The SIP popup is much narrower than a notification row, so it uses one short word.
+UNKNOWN_CALLER_SHORT = "ناشناس"
+# The caller text shown by the resolved party is limited, like the SIP number itself.
+MAX_PARTY_TEXT = 120
 
 
 def resolve_target(event, payload: dict | None = None) -> tuple[str | None, str | None]:
@@ -57,10 +77,10 @@ def notify_incoming_call(
     extension: str | None = None,
     direction: str | None = None,
 ):
-    """Publish the user-scoped realtime event. Returns the notified user or None.
+    """Notify the mapped employee on the channel their own device mode requires.
 
-    ``direction`` lets an answer/hangup callback that omits ``callType`` inherit the
-    direction already stored on the Call Log, so the update still reaches the popup.
+    Returns the notified user or None. ``direction`` lets an answer/hangup callback that
+    omits ``callType`` inherit the direction already stored on the Call Log.
     """
     if crm_direction(direction or event.direction) != "Incoming":
         return None
@@ -83,20 +103,42 @@ def notify_incoming_call(
         return None
 
     source = event.source or _stored_from(call_log)
-    caller = match_caller(source)
-    message = build_message(event, call_log, caller, matched, source=source)
+    mode = device_mode_for_user(user)
+    message = build_message(event, call_log, source=source, user=user, matched=matched, mode=mode)
+    scope = _popup_scope()
 
-    if kind == "ringing":
+    if mode == DEVICE_BROWSER:
+        # The browser owns the call: the popup carries the answer/reject controls.
+        if kind == "ringing":
+            frappe.publish_realtime(
+                REALTIME_POPUP_EVENT, message=message, user=user, after_commit=True
+            )
+        else:
+            # answer / hangup must reach the popup already on screen, not open a new one.
+            frappe.publish_realtime(
+                REALTIME_UPDATE_EVENT, message=message, user=user, after_commit=True
+            )
+    elif scope != SURFACE_OFF:
+        # No SIP registration exists for this user, so the popup is information only. It is
+        # published unless every shell was explicitly turned off; which shell may actually
+        # draw it is decided by the browser, from the same scope, in call_ui_settings.
         frappe.publish_realtime(
-            REALTIME_POPUP_EVENT, message=message, user=user, after_commit=True
+            REALTIME_PHONE_EVENT,
+            message=_phone_notice(message),
+            user=user,
+            after_commit=True,
         )
-        create_crm_notification(user, caller, message, call_log=call_log)
-    else:
-        # answer / hangup must reach the popup already on screen, not open a new one.
-        frappe.publish_realtime(
-            REALTIME_UPDATE_EVENT, message=message, user=user, after_commit=True
-        )
+
+    if kind == "ringing" and surface_allows(scope, SHELL_CRM):
+        create_crm_notification(user, message, call_log=call_log)
     return user
+
+
+def _popup_scope() -> str:
+    """The stored «نمایش اعلان تماس در» as a stable code, defaulted and normalised."""
+    return normalize_surface_scope(
+        frappe.db.get_singles_dict("Navatel Settings").get("call_popup_scope")
+    )
 
 
 def _notifications_enabled() -> bool:
@@ -118,39 +160,142 @@ def extension_candidates(event, payload: dict) -> list[str]:
     return _unique(candidates)
 
 
-def match_caller(number: str | None) -> dict:
-    """Reuse the CRM matching helpers. Returns {} for an unknown caller."""
-    if not number:
+# --------------------------------------------------------------- caller resolution
+
+
+def match_caller(number: str | None, user: str | None = None) -> dict:
+    """The single CRM-side party this number belongs to, or {}.
+
+    Delegates to the central phonebook, so a customer stored on a Contact, a Customer, a
+    Lead, a Deal, an Organization's Address or an explicitly allowed custom field is
+    found by the same rules everywhere. An ambiguous or unknown number resolves to {}.
+    """
+    party = _party(number, user)
+    if not party or not party.get("doctype"):
         return {}
+    return {
+        "reference_doctype": party["doctype"],
+        "reference_docname": party["docname"],
+        "full_name": _short(party.get("name")),
+        "numbers": party.get("numbers") or [],
+    }
+
+
+def resolve_caller(number: str | None, user: str | None = None) -> dict:
+    """One unambiguous party for a caller number, or an explicit «ناشناس».
+
+    This is the browser popup's view of a caller, so it answers three questions and
+    nothing else: which number arrived, how should it be shown, and who is it. Ambiguity
+    is never guessed, and a record the operator may not read is treated as unknown, so
+    the popup can never disclose a document the operator has no access to.
+
+    ``party_label`` is the one line the popup shows for the caller, in the wording the
+    settings choose for that kind of party — a colleague by name, an outside caller by
+    name and number — and ``internal_label`` names our own side of the call. Both come
+    from the central phonebook, which is also what the Call Log list reads, so one call
+    can never be described two different ways.
+    """
+    from smartprocess_navatel.integrations.navatel import phonebook
+
+    country = phonebook.settings()["country"]
+    raw = "" if number is None else str(number).strip()
+    # Our own side of the call is named for the operator the popup belongs to. A background
+    # context has no operator at all, and «به: Guest» would be worse than no line.
+    our_user = user or frappe.session.user
+    if our_user == "Guest":
+        our_user = None
+    result = {
+        "from_number": raw,
+        "from_number_display": format_for_display(raw, country),
+        "caller_name": UNKNOWN_CALLER_SHORT,
+        "party_label": "",
+        "party_internal": False,
+        "internal_label": _short(phonebook.internal_label(our_user)),
+        "reference_doctype": None,
+        "reference_docname": None,
+        "ambiguous": False,
+        "internal": False,
+    }
+    if not raw:
+        return result
+
+    party = _party(raw, user)
+    if party.get("internal"):
+        result["internal"] = True
+        result["party_internal"] = True
+        result["caller_name"] = _short(party.get("name")) or UNKNOWN_CALLER_SHORT
+        result["party_label"] = _short(phonebook.party_label(party)) or result["caller_name"]
+        return result
+    if party.get("ambiguous"):
+        result["ambiguous"] = True
+        result["party_label"] = _short(phonebook.party_label(party)) or result["from_number_display"]
+        return result
+    if not party.get("doctype") or not party.get("docname"):
+        result["party_label"] = _short(phonebook.party_label(party)) or result["from_number_display"]
+        return result
+    if not caller_is_readable(party["doctype"], party["docname"]):
+        # Somebody else's customer: the number is shown, the name is not.
+        result["party_label"] = _short(phonebook.party_label(_unknown_party(result["from_number_display"])))
+        return result
+
+    result.update(
+        reference_doctype=party["doctype"],
+        reference_docname=party["docname"],
+        caller_name=_short(party.get("name")) or UNKNOWN_CALLER_SHORT,
+        party_label=_short(phonebook.party_label(party)) or result["from_number_display"],
+    )
+    return result
+
+
+def _unknown_party(number_display: str) -> dict:
+    """The party shape for a caller we must not name: the number, and nothing else."""
+    return {"name": UNKNOWN_CALLER_SHORT, "number_display": number_display, "number_raw": ""}
+
+
+def caller_is_readable(doctype: str, docname: str) -> bool:
+    """Can the signed-in user read this record? A popup is not a permission bypass."""
     try:
-        from crm.integrations.api import get_contact_lead_or_deal_from_number
+        return bool(frappe.has_permission(doctype, "read", docname))
     except Exception:
+        return False
+
+
+def _party(number: str | None, user: str | None = None) -> dict:
+    """One phonebook lookup. Never raises: a resolver failure is reported as unknown."""
+    from smartprocess_navatel.integrations.navatel import phonebook
+
+    try:
+        return phonebook.resolve(number, user=user)
+    except Exception:
+        frappe.log_error(title="Navatel phonebook lookup failed", message=frappe.get_traceback())
         return {}
 
-    settings = frappe.db.get_singles_dict("Navatel Settings")
-    enabled = bool(int(settings.get("phone_normalization_enabled") or 0))
-    country = settings.get("default_country_code") or "98"
-    for candidate in match_candidates(number, enabled=enabled, default_country_code=country):
-        try:
-            docname, doctype = get_contact_lead_or_deal_from_number(candidate)
-        except Exception:
-            continue
-        if docname and doctype:
-            return {"reference_doctype": doctype, "reference_docname": docname, **_label(doctype, docname)}
-    return {}
+
+def _short(value) -> str:
+    text = "" if value is None else str(value).strip()
+    return text[:MAX_PARTY_TEXT]
+
+
+# --------------------------------------------------------------- message payloads
 
 
 def build_message(
     event,
     call_log: str | None,
-    caller: dict,
-    extension: str | None = None,
     source: str | None = None,
+    user: str | None = None,
+    matched: str | None = None,
+    mode: str | None = None,
 ) -> dict:
     """The minimal, user-safe payload sent to the browser. No credential, no raw body."""
-    settings = frappe.db.get_singles_dict("Navatel Settings")
-    country = settings.get("default_country_code") or "98"
+    from smartprocess_navatel.integrations.navatel import phonebook
+
+    country = phonebook.settings()["country"]
     from_number = source or event.source
+    party = _party(from_number, user)
+    reference_doctype = party.get("doctype") if not party.get("ambiguous") else None
+    reference_docname = party.get("docname") if not party.get("ambiguous") else None
+
     return {
         "event": "incoming_call",
         "event_type": (event.event_type or "").lower(),
@@ -160,16 +305,49 @@ def build_message(
         "provider_call_id": event.provider_call_id,
         "linked_id": event.linked_id,
         "direction": "Incoming",
+        "mode": mode or DEVICE_BROWSER,
         "from_number": from_number,
         "from_number_display": format_for_display(from_number, country),
         "from_number_normalized": normalize_phone(from_number, country),
         "to_number": event.destination,
-        "extension": extension,
-        "caller_name": caller.get("full_name") or UNKNOWN_CALLER,
-        "caller_image": caller.get("image"),
-        "reference_doctype": caller.get("reference_doctype"),
-        "reference_docname": caller.get("reference_docname"),
+        "extension": matched,
+        # Who is on the other side, resolved once by the central phonebook.
+        "party_name": _short(party.get("name")),
+        "party_display": _short(phonebook.party_label(party)),
+        "party_numbers": party.get("numbers") or [],
+        "party_internal": bool(party.get("internal")),
+        "party_ambiguous": bool(party.get("ambiguous")),
+        # Who is on our side. Never a raw SIP username when a name is known.
+        "internal_label": _short(phonebook.internal_label(user)) if user else "",
+        # Kept for the existing popup contract.
+        "caller_name": _short(party.get("name")) or UNKNOWN_CALLER,
+        "caller_image": None,
+        "reference_doctype": reference_doctype,
+        "reference_docname": reference_docname,
         "received_at": frappe.utils.now(),
+    }
+
+
+def _phone_notice(message: dict) -> dict:
+    """The informational popup for an IP-phone call: no SIP control, no SIP identity."""
+    return {
+        "event": "ip_phone_call",
+        "mode": "ip_phone",
+        "event_type": message.get("event_type"),
+        "state": message.get("state"),
+        "status": message.get("status"),
+        "call_log": message.get("call_log"),
+        "provider_call_id": message.get("provider_call_id"),
+        "direction": message.get("direction"),
+        "party_name": message.get("party_name"),
+        "party_label": message.get("party_display"),
+        "party_number": message.get("from_number_display") or message.get("from_number"),
+        "party_internal": message.get("party_internal"),
+        "party_ambiguous": message.get("party_ambiguous"),
+        "internal_label": message.get("internal_label"),
+        "reference_doctype": message.get("reference_doctype"),
+        "reference_docname": message.get("reference_docname"),
+        "received_at": message.get("received_at"),
     }
 
 
@@ -187,21 +365,18 @@ def _stored_user(call_log: str | None) -> str | None:
     return frappe.db.get_value("CRM Call Log", call_log, "receiver") or None
 
 
-def create_crm_notification(
-    user: str, caller: dict, message: dict, call_log: str | None = None
-):
+def create_crm_notification(user: str, message: dict, call_log: str | None = None):
     """Create one native CRM Notification so the panel reacts on every page.
 
-    Frappe CRM renders its notification panel from the ``CRM Notification`` doctype
-    and the panel listens to the ``crm_notification`` realtime channel on every page
-    (``AppSidebar`` mounts the panel; the doctype publishes on insert). The panel's
-    link only understands a CRM Lead or CRM Deal reference, so the caller's Lead/Deal
-    is used when the call matched one. Otherwise the notification is anchored to the
-    CRM Call Log this app already created for the call. Nothing is invented: an
-    incoming call that resolved to no employee never reaches this function.
+    Frappe CRM renders its notification panel from the ``CRM Notification`` doctype and
+    the panel listens to the ``crm_notification`` realtime channel on every page. The
+    panel's link only understands a CRM Lead or CRM Deal reference, so the caller's
+    Lead/Deal is used when the call matched one; otherwise the notification is anchored to
+    the CRM Call Log this app already created. Nothing is invented: an incoming call that
+    resolved to no employee never reaches this function.
     """
-    doctype = caller.get("reference_doctype")
-    docname = caller.get("reference_docname")
+    doctype = message.get("reference_doctype")
+    docname = message.get("reference_docname")
 
     reference_doctype = None
     reference_name = None
@@ -231,25 +406,20 @@ def create_crm_notification(
 
 
 def _notification_html(message: dict) -> str:
+    escape = frappe.utils.escape_html
     shown_number = message.get("from_number_display") or message.get("from_number")
+    who = message.get("party_name") or message.get("caller_name") or UNKNOWN_CALLER
     lines = [
         "<div dir='rtl' style='line-height:1.7'>",
-        f"<b>تماس ورودی</b> — {frappe.utils.escape_html(message.get('caller_name') or UNKNOWN_CALLER)}",
-        f"<br>شماره: {frappe.utils.escape_html(str(shown_number or ''))}",
+        f"<b>تماس ورودی</b> — {escape(str(who))}",
+        f"<br>شماره: {escape(str(shown_number or ''))}",
     ]
+    if message.get("internal_label"):
+        lines.append(f"<br>کاربر: {escape(str(message['internal_label']))}")
     if message.get("reference_docname"):
-        lines.append(f"<br>رکورد مرتبط: {frappe.utils.escape_html(str(message['reference_docname']))}")
+        lines.append(f"<br>رکورد مرتبط: {escape(str(message['reference_docname']))}")
     lines.append("</div>")
     return "".join(lines)
-
-
-def _label(doctype: str, docname: str) -> dict:
-    field = {"CRM Lead": "lead_name", "CRM Deal": "organization", "Contact": "full_name"}.get(doctype)
-    full_name = None
-    if field and frappe.db.has_column(doctype, field):
-        full_name = frappe.db.get_value(doctype, docname, field)
-    image = frappe.db.get_value(doctype, docname, "image") if frappe.db.has_column(doctype, "image") else None
-    return {"full_name": full_name, "image": image}
 
 
 def _unique(values: list[str]) -> list[str]:

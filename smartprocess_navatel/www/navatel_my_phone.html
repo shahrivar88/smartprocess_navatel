@@ -51,12 +51,41 @@
 			</label>
 		</p>
 		<p>
+			<label>روش استفاده از تلفن<br>
+				<select id="navatel-device-mode" style="min-width: 220px;">
+					{% for mode in phone.device_modes %}
+					<option value="{{ mode }}" {% if phone.device_mode == mode %}selected{% endif %}>{{ mode }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<br>
+			<small>
+				«تلفن IP» یعنی دستگاه فیزیکی این داخلی را ثبت می‌کند. «کامپیوتر / WebRTC» یعنی تلفن مرورگری با همین نام کاربری SIP ثبت می‌شود.
+				حالت «هر دو» هنوز فعال نیست، چون نواتل تأیید نکرده که یک نام کاربری SIP می‌تواند هم‌زمان روی دستگاه و مرورگر ثبت شود و تماس ورودی درست تقسیم شود.
+			</small>
+		</p>
+		<p>
 			<button id="navatel-save" type="button">ذخیره</button>
 			<button id="navatel-disable" type="button">غیرفعال کردن داخلی من</button>
 		</p>
 	</form>
 
 	<p id="navatel-message" style="min-height: 1.4em;"></p>
+
+	<h3>تلفن مرورگری (WebRTC)</h3>
+	{% if phone.softphone.allowed %}
+	<p style="color:#15803d;">
+		وضعیت: <b>{{ phone.softphone.state }}</b> — {{ phone.softphone.reason_label }}
+	</p>
+	<p>
+		<a href="/navatel_softphone">باز کردن تلفن مرورگری</a>
+		— ثبت (Register) فقط با فشردن دکمه در همان صفحه انجام می‌شود؛ باز کردن این اپ هیچ دستگاهی را خودکار ثبت نمی‌کند.
+	</p>
+	{% else %}
+	<p style="color:#b45309;">
+		وضعیت: <b>{{ phone.softphone.state or "غیرفعال" }}</b> — {{ phone.softphone.reason_label }}
+	</p>
+	{% endif %}
 
 	{% if phone.sip_service %}
 	<h3>تنظیمات مشترک SIP (برای تنظیم تلفن IP خودتان)</h3>
@@ -101,6 +130,7 @@
 			sip_password: document.getElementById("navatel-sip-password").value,
 			clear_sip_password: document.getElementById("navatel-clear-sip-password").checked ? 1 : 0,
 			sip_enabled: document.getElementById("navatel-sip-enabled").checked ? 1 : 0,
+			device_mode: document.getElementById("navatel-device-mode").value,
 		})
 			.then(function () { message("ذخیره شد.", true); reloadSoon(); })
 			.catch(function (e) { message((e && e.message) || "ذخیره ناموفق بود", false); });

@@ -2,14 +2,29 @@
 
 from frappe.utils import validate_phone_number
 
+from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.events import CallEvent, crm_direction, crm_status, next_status
 from smartprocess_navatel.integrations.navatel.mapping import user_for_extension
-from smartprocess_navatel.integrations.navatel.normalization import digits_only, match_candidates
+from smartprocess_navatel.integrations.navatel.normalization import digits_only
 
 # CRM Call Log.medium is free text. telephony_medium stays Manual because its
 # Select has no Navatel option. Private-file recordings do not need CRM's
 # provider credential proxy, so a Property Setter is not required.
 MEDIUM = "Navatel"
+
+# App-owned Custom Fields on CRM Call Log, added by
+# ``patches.add_call_log_party_fields``. They carry the *resolved* view of the call so the
+# list can be read by a business user. The raw provider values stay in ``from``/``to`` and
+# in ``Navatel Webhook Event``; these fields are additive and are never backfilled
+# silently, which is why historical rows may still be empty.
+PARTY_FIELDS = (
+    "navatel_internal_label",
+    "navatel_party_label",
+    "navatel_party_number",
+    "navatel_callback_number",
+    "navatel_party_doctype",
+    "navatel_party_docname",
+)
 
 
 def upsert_call_log(
@@ -48,6 +63,7 @@ def upsert_call_log(
         # finished call or wipe a richer status.
         log.status = next_status(log.status, status) or log.status
         _fill_optional(log, event, direction, resolved_user)
+        _set_party_fields(log, direction, source, destination, resolved_user)
         _link_matches(log, direction, source, destination)
         log.save()
         return log.name
@@ -57,7 +73,16 @@ def upsert_call_log(
     if not direction or not source or not destination:
         return None
 
-    if direction == "Outgoing" and _is_internal_leg(destination):
+    if _is_internal_leg(source, destination):
+        # Two *different* of this tenant's own identities hold the two sides (an extension
+        # or a SIP username), so this is a PBX leg between two of our accounts and not a
+        # customer call. It must not appear in the CRM timeline as a call to a customer.
+        # The provider body is still kept in ``Navatel Webhook Event``.
+        return None
+
+    if direction == "Outgoing" and (
+        _is_short_internal(destination) or phonebook.is_internal_identity(destination)
+    ):
         # The operator leg of a two-leg click2dial reports an internal PBX number
         # (e.g. 210/308) as the destination, not the customer. That leg must not
         # become a customer-facing "outgoing call to 210" in the CRM timeline.
@@ -74,9 +99,104 @@ def upsert_call_log(
     setattr(log, "from", source)
     log.to = destination
     _fill_optional(log, event, direction, resolved_user)
+    _set_party_fields(log, direction, source, destination, resolved_user)
     _link_matches(log, direction, source, destination)
     log.insert()
     return log.name
+
+
+def customer_side(direction: str | None, source: str, destination: str) -> str:
+    """The side of the call that belongs to the outside world.
+
+    Incoming: the caller. Outgoing: the destination. This is the only place the rule
+    lives, so a callback can never be pointed at our own extension by accident.
+    """
+    return source if direction == "Incoming" else destination
+
+
+def internal_side(direction: str | None, source: str, destination: str) -> str:
+    """The side of the call that belongs to us: the employee, never a customer."""
+    return destination if direction == "Incoming" else source
+
+
+def _is_internal_leg(source: str, destination: str) -> bool:
+    """True when two *different* of our own identities hold the two sides.
+
+    A leg has two sides, so a leg between two of our accounts takes two accounts. This is
+    decided from ``Navatel User Mapping`` only: a numeric *shape* is never used as proof,
+    because an Iranian mobile, an internal extension and a SIP username can all be digits,
+    and a length rule would silently drop real customer calls.
+
+    One identity reported on both sides is deliberately not a leg. Navatel reports exactly
+    that for a ring that lands on one of our own extensions while the caller CLI is that
+    same number, which is what this tenant sees: the company number is also one employee's
+    own extension. Reading it as a leg dropped a real ring — no CRM Call Log and no
+    notification to anchor — so the two values are compared as identities, and only two
+    *different* identities are refused.
+    """
+    if not source or not destination:
+        return False
+    if phonebook.is_same_identity(source, destination):
+        return False
+    return phonebook.is_internal_identity(source) and phonebook.is_internal_identity(destination)
+
+
+def party_presentation(
+    direction: str | None,
+    source: str,
+    destination: str,
+    resolved_user: str | None = None,
+) -> dict:
+    """The resolved, human-readable view of one call, as plain values.
+
+    This is the *single* presentation service: the Call Log write path stores exactly these
+    fields, the CRM list reads them, and both popups ask the same phonebook for them, so a
+    colleague can never be named one way in the list and another way in the popup. It is
+    read-only — it computes and returns, and stores nothing.
+    """
+    external = customer_side(direction, source, destination)
+    internal = internal_side(direction, source, destination)
+
+    owner = resolved_user or phonebook.user_of_identity(internal) or user_for_extension(internal)
+    label = phonebook.internal_label(owner) if owner else ""
+
+    party = phonebook.resolve(external)
+    return {
+        "navatel_internal_label": _short(label or _internal_fallback(internal)),
+        "navatel_party_label": _short(phonebook.party_label(party)),
+        "navatel_party_number": _short(party.get("number_display") or external),
+        "navatel_callback_number": _short(phonebook.callable_number(external)),
+        "navatel_party_doctype": party.get("doctype") or "",
+        "navatel_party_docname": party.get("docname") or "",
+    }
+
+
+def _set_party_fields(log, direction: str | None, source: str, destination: str, resolved_user: str | None):
+    """Fill the resolved, human-readable view of the call. Never a guess."""
+    if not _has_party_fields():
+        return
+    for fieldname, value in party_presentation(direction, source, destination, resolved_user).items():
+        setattr(log, fieldname, value)
+
+
+def _has_party_fields() -> bool:
+    """The Custom Fields may not exist yet (a fresh install, or a rolled-back patch)."""
+    import frappe
+
+    try:
+        return frappe.db.has_column("CRM Call Log", "navatel_party_label")
+    except Exception:
+        return False
+
+
+def _internal_fallback(number: str) -> str:
+    """Nothing to name it with, so the extension is shown as it is — never hidden."""
+    return str(number or "").strip()
+
+
+def _short(value) -> str:
+    text = "" if value is None else str(value).strip()
+    return text[:140]
 
 
 def phone_for_call_log(value: str | None) -> str:
@@ -109,12 +229,13 @@ def _crm_friendly_number(text: str) -> str:
     return text
 
 
-def _is_internal_leg(number: str) -> bool:
-    """True when the customer-facing side is a short internal PBX number.
+def _is_short_internal(number: str) -> bool:
+    """True when a value is shaped like a short PBX extension (210, 308, 9001).
 
-    Iranian mobile numbers are 10 digits and landlines with an area code are at least
-    8, so anything under 7 digits is an internal extension/operator leg (210, 308),
-    never a customer destination.
+    Iranian mobile numbers are 10 digits and landlines with an area code are at least 8,
+    so anything under 7 digits on the *destination* of an outgoing leg is an internal
+    operator leg. This is only ever used as a secondary guard beside the mapping-based
+    ``_is_internal_leg``: the numeric shape is never the primary evidence.
     """
     digits = digits_only(number)
     return 0 < len(digits) < 7
@@ -169,31 +290,17 @@ def _as_datetime(value):
 
 
 def _link_matches(log, direction: str | None, source: str, destination: str):
-    import frappe
+    """Link the call to the one resolved party, through the Dynamic Link table only.
 
-    settings = frappe.get_single("Navatel Settings")
-    number = source if direction == "Incoming" else destination
-    for candidate in match_candidates(
-        number,
-        enabled=bool(settings.phone_normalization_enabled),
-        default_country_code=settings.default_country_code or "98",
-    ):
-        linked = _link_candidate(log, candidate)
-        if linked:
-            return
-
-
-def _link_candidate(log, number: str) -> bool:
-    try:
-        from crm.integrations.api import get_contact_lead_or_deal_from_number
-    except Exception:
-        return False
-    docname, doctype = get_contact_lead_or_deal_from_number(number)
-    if not docname or not doctype:
-        return False
-    # Link via the Dynamic Link table only, exactly like CRM's own Twilio/Exotel
-    # integrations. Setting both `reference_docname` AND a Dynamic Link makes CRM's
-    # `get_linked_calls` return the same call twice (it reads both sources and
-    # concatenates without dedup), which duplicates the call in the timeline.
-    log.link_with_reference_doc(doctype, docname)
-    return True
+    CRM's own Twilio/Exotel integrations do the same. Setting both ``reference_docname``
+    AND a Dynamic Link makes CRM's ``get_linked_calls`` return the same call twice (it
+    reads both sources and concatenates without dedup), which duplicates the call in the
+    timeline — so exactly one link is written, and only for an unambiguous party.
+    """
+    number = customer_side(direction, source, destination)
+    if not number:
+        return
+    party = phonebook.resolve(number)
+    if party.get("ambiguous") or not party.get("doctype") or not party.get("docname"):
+        return
+    log.link_with_reference_doc(party["doctype"], party["docname"])

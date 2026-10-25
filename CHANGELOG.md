@@ -2,6 +2,39 @@
 
 All notable changes to `smartprocess_navatel`.
 
+## 1.1.1
+
+Hardening and documentation for a portable install. Live telephony acceptance is still
+required on the destination Ubuntu server.
+
+### Fixed
+
+- `crm_timeline.get_activities` is whitelisted for signed-in `GET` and `POST`, so the
+  `override_whitelisted_methods` entry no longer returns 403. Guest is still refused.
+- Mutating dial, self-service, settings-test and reconciliation methods accept `POST`
+  only. A cross-site `GET` can no longer place a call or change a SIP mapping.
+- The webhook router commits only a `2xx` response. A refused request rolls back so a
+  partial Call Log cannot remain.
+- CDR reconciliation reads the verified Navatel envelope (`cdrs`, `x_cid`, `call_type`,
+  `setup_time`). It updates an existing Call Log through `x_cid` = webhook `linkedId`.
+  It never creates a Call Log from CDR. The switch stays off by default.
+- An active SIP username cannot belong to two employees.
+- `CRM Call Log` stores a bare country-code number using the site `default_country_code`,
+  not a hardcoded `98`.
+- Click-to-Dial responses no longer return the shared `admin` number to the browser.
+- `click_to_dial` no longer falls back to the shared `operator_from`. A user without a
+  personal mapping cannot place or preview a call.
+- Self-service mapping writes assert ownership, force `doc.user` to the caller, and
+  clear `shared_extension`.
+- The Navatel HTTP client refuses redirects, so a 3xx cannot bounce the token onto
+  another host.
+
+### Changed
+
+- Example numbers in `normalization.py` comments are sample values, not a tenant number.
+- Added `AGENTS.md` and `docs/SKILLS.md` so a later coding agent can continue
+  without repeating the Windows audit.
+
 ## 1.1.0
 
 The release that finishes the phone: a browser softphone, a floating dialer, one central

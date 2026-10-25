@@ -178,7 +178,7 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
             crm_base_url="https://erp.example.test",
         )
         self.network = patch(
-            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect",
             side_effect=AssertionError("network is blocked in tests"),
         )
         self.network.start()
@@ -634,6 +634,9 @@ class TestNavatelCrmMultiuser(IntegrationTestCase):
         )
 
     def test_known_lead_is_matched_and_notified(self):
+        from smartprocess_navatel.tests.helpers import require_crm_lead_insert
+
+        require_crm_lead_insert(self)
         _make_mapping(self.user_a, EXT_A)
         # A Sales User may only read the CRM Leads they own or are assigned to (the CRM
         # app's own permission rule), so the lead is owned by the operator this call is
@@ -1450,7 +1453,7 @@ class TestNavatelIpPhoneNotice(IntegrationTestCase):
             crm_base_url="https://erp.example.test",
         )
         self.network = patch(
-            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect",
             side_effect=AssertionError("network is blocked in tests"),
         )
         self.network.start()
@@ -1719,6 +1722,9 @@ class TestNavatelIpPhoneNotice(IntegrationTestCase):
 
     def test_the_notice_never_discloses_a_record_the_employee_cannot_read(self):
         """A Sales User may not read another user's CRM Lead, so the popup stays anonymous."""
+        from smartprocess_navatel.tests.helpers import require_crm_lead_insert
+
+        require_crm_lead_insert(self)
         self._mapping()
         lead = frappe.get_doc(
             {

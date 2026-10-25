@@ -8,6 +8,7 @@ from smartprocess_navatel.integrations.navatel.api import missing_fields
 from smartprocess_navatel.integrations.navatel.client import (
     MAX_TIMEOUT_SECONDS,
     NavatelClient,
+    _NoRedirect,
     click_to_dial_payload,
 )
 from smartprocess_navatel.integrations.navatel.endpoints import (
@@ -65,12 +66,19 @@ class TestClientAndRecording(UnitTestCase):
             self.assertEqual(request.get_header("Authorization"), "token-abc")
             raise TimeoutError("token-abc sip-xyz timed out")
 
-        with patch.object(urllib.request, "urlopen", fail):
+        with patch(
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect", fail
+        ):
             client = NavatelClient("https://example.test", timeout=7, token="token-abc", secrets=("sip-xyz",))
             result = client.request("GET", "/", auth=True)
         self.assertIsNone(result.status)
         self.assertNotIn("token-abc", result.error or "")
         self.assertNotIn("sip-xyz", result.error or "")
+
+    def test_redirects_are_refused(self):
+        self.assertIsNone(
+            _NoRedirect().redirect_request(None, None, 302, "Found", {}, "http://169.254.169.254/")
+        )
 
     def test_timeout_is_clamped(self):
         self.assertEqual(NavatelClient("https://x", timeout=10_000).timeout, MAX_TIMEOUT_SECONDS)

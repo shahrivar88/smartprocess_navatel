@@ -53,3 +53,10 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+# Local operational artifacts. Never publish site data or audit dumps.
+audit_*/
+*.sql
+*.sql.gz
+site_config.json
+sites/

@@ -224,9 +224,21 @@ def _crm_friendly_number(text: str) -> str:
     """Return a number CRM's native resolver can match. Only the bare country-code
     shape is rewritten; everything else is returned as-is."""
     digits = digits_only(text)
-    if len(digits) == 12 and digits.startswith("98"):
+    country = _stored_country_code()
+    if country and len(digits) == len(country) + 10 and digits.startswith(country):
         return "+" + digits
     return text
+
+
+def _stored_country_code() -> str:
+    """The site's own country code from Navatel Settings. Never a hardcoded tenant."""
+    import frappe
+
+    try:
+        value = frappe.db.get_single_value("Navatel Settings", "default_country_code")
+    except Exception:
+        value = None
+    return digits_only(value) or "98"
 
 
 def _is_short_internal(number: str) -> bool:

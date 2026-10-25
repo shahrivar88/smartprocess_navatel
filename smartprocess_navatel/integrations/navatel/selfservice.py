@@ -74,7 +74,7 @@ def get_my_phone() -> dict:
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_my_phone(
     extension: str,
     sip_username: str | None = None,
@@ -97,6 +97,7 @@ def save_my_phone(
     row = _primary_mapping(user)
     if row:
         doc = frappe.get_doc(MAPPING, row["name"])
+        _assert_own_mapping(doc, user)
     else:
         doc = frappe.get_doc(
             {
@@ -106,14 +107,17 @@ def save_my_phone(
             }
         )
 
+    doc.user = user
+    doc.shared_extension = 0
     doc.extension = extension
     doc.sip_username = (sip_username or "").strip() or None
     doc.sip_enabled = 1 if int(sip_enabled or 0) else 0
     doc.enabled = 1 if int(enabled or 0) else 0
     doc.device_mode = _device_mode(device_mode, doc.get("device_mode"))
     _apply_password(doc, sip_password, clear_sip_password)
+    # The DocType grants write to System Manager only. This path writes the
+    # caller's own row and the allowed fields above, nothing else.
     doc.save(ignore_permissions=True)
-    frappe.db.commit()
     return get_my_phone()
 
 
@@ -136,16 +140,16 @@ def _device_mode(requested: str | None, current: str | None) -> str:
     return value
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def disable_my_phone() -> dict:
     """Disable every mapping that belongs to the current user."""
     user = _current_user()
     for row in frappe.get_all(MAPPING, filters={"user": user, "enabled": 1}, pluck="name"):
         doc = frappe.get_doc(MAPPING, row)
+        _assert_own_mapping(doc, user)
         doc.enabled = 0
         doc.default_outgoing = 0
         doc.save(ignore_permissions=True)
-    frappe.db.commit()
     return get_my_phone()
 
 
@@ -211,6 +215,12 @@ def _phone_facing_sip(sip) -> list[dict]:
         for field, label in PHONE_FACING_SIP_FIELDS
         if sip.settings.get(field) not in (None, "")
     ]
+
+
+def _assert_own_mapping(doc, user: str):
+    """Refuse a write that is not the signed-in user's own mapping."""
+    if (doc.user or "") != user:
+        frappe.throw(_("فقط تنظیمات تلفن خودتان را می‌توانید تغییر دهید"), frappe.PermissionError)
 
 
 def _current_user() -> str:

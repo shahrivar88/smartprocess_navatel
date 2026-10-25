@@ -207,7 +207,7 @@
   {"description": "۰ یعنی نامحدود.", "fieldname": "recording_retention_days", "fieldtype": "Int", "label": "مدت نگهداری (روز)", "non_negative": 1},
 
   {"fieldname": "cdr_tab", "fieldtype": "Tab Break", "label": "CDR / تطبیق"},
-  {"default": "0", "description": "وقتی روشن باشد، یک زمان‌بند دوره‌ای CDR را می‌خواند و فقط اطلاعات جامانده را تکمیل می‌کند. هیچ CRM Call Log تکراری ساخته نمی‌شود.", "fieldname": "cdr_reconciliation_enabled", "fieldtype": "Check", "label": "فعال‌سازی تطبیق دوره‌ای CDR"},
+  {"default": "0", "description": "وقتی روشن باشد، زمان‌بند CDR را می‌خواند و فقط Call Logهایی را به‌روز می‌کند که Webhook قبلاً ساخته است. ردیف بدون Webhook ساخته نمی‌شود.", "fieldname": "cdr_reconciliation_enabled", "fieldtype": "Check", "label": "فعال‌سازی تطبیق دوره‌ای CDR"},
   {"fieldname": "reconcile_column", "fieldtype": "Column Break"},
   {"default": "24", "description": "چند ساعت گذشته در هر اجرا بررسی شود (۱ تا ۱۶۸).", "fieldname": "cdr_reconciliation_lookback_hours", "fieldtype": "Int", "label": "بازهٔ بررسی (ساعت)", "non_negative": 1},
 

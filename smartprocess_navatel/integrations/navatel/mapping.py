@@ -177,10 +177,10 @@ def identity_row(user: str) -> dict | None:
 
 
 def resolve_from_number(user: str) -> str | None:
-    """Legacy global fallback used by the diagnostic dry-run payload builder only.
+    """Legacy helper: the user's own extension, else the shared operator number.
 
-    The CRM Click-to-Call path (``api.crm_call``) never calls this: a user without a
-    mapping is refused instead of dialling from a shared operator number.
+    No call-placing path uses this. ``click_to_dial`` and ``crm_call`` both require
+    ``resolve_user_from`` and refuse a user without a personal mapping.
     """
     extension, reason, _row = resolve_user_from(user)
     if reason == REASON_OK:

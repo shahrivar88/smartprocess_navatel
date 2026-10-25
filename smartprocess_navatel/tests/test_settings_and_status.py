@@ -33,7 +33,7 @@ API_READY = {
     "tenant": "tenant.example",
 }
 
-URLOPEN = "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen"
+URLOPEN = "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect"
 
 
 class _Recorder:

@@ -41,6 +41,7 @@ CALLS_INDEX = 1
 NAME_KEY = "name"
 
 
+@frappe.whitelist(methods=["GET", "POST"])
 def get_activities(name: str):
     """``crm.api.activities.get_activities`` with unreadable Call Log rows removed.
 

@@ -246,7 +246,7 @@ def crm_call(
 
 # Records the action accepts. A CRM Call Log is dialled through its own resolved
 # callback number, so a call-back can never be pointed at our own extension.
-CALLABLE_DOCTYPES = DIAL_REFERENCE_DOCTYPES + ("CRM Call Log",)
+CALLABLE_DOCTYPES = (*DIAL_REFERENCE_DOCTYPES, "CRM Call Log")
 
 MODE_WEBRTC = "webrtc"
 MODE_IP_PHONE = "ip_phone"

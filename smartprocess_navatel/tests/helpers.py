@@ -2,19 +2,19 @@ import frappe
 
 from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.endpoints import ENDPOINT_PLACEHOLDERS
-from smartprocess_navatel.integrations.navatel.mapping import MAPPING
+from smartprocess_navatel.integrations.navatel.mapping import (
+    DEFAULT_SURFACE_SCOPE,
+    LEGACY_SURFACE_SCOPES,
+    MAPPING,
+    SURFACE_CRM,
+)
+from smartprocess_navatel.integrations.navatel.normalization import DIAL_FORMAT_INTERNATIONAL_DIGITS
 from smartprocess_navatel.integrations.navatel.phonebook import (
     DEFAULT_DISPLAY_MODE,
     DEFAULT_INTERNAL_DISPLAY_MODE,
     DEFAULT_MAX_MATCHES,
 )
-from smartprocess_navatel.integrations.navatel.normalization import DIAL_FORMAT_INTERNATIONAL_DIGITS
 from smartprocess_navatel.integrations.navatel.webhook import AUTH_MODE_APIKEY_HEADER
-from smartprocess_navatel.integrations.navatel.mapping import (
-    DEFAULT_SURFACE_SCOPE,
-    LEGACY_SURFACE_SCOPES,
-    SURFACE_CRM,
-)
 from smartprocess_navatel.tests.guard import assert_test_environment
 
 BASELINE = {
@@ -146,7 +146,7 @@ def require_crm_lead_insert(test_case):
     it into a shared production backend just to make these tests pass.
     """
     try:
-        import tldextract  # noqa: F401
+        import tldextract
     except ImportError:
         test_case.skipTest(
             "CRM Lead insert needs tldextract (CRM 1.89.1 environment gap)"

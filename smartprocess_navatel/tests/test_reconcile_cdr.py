@@ -16,8 +16,8 @@ from smartprocess_navatel.integrations.navatel.reconcile import (
     RECORD_LIST_KEYS,
     _reconcile,
     extract_records,
-    record_to_event,
     reconcile_recent_calls,
+    record_to_event,
 )
 from smartprocess_navatel.integrations.navatel.webhook import apply_webhook_body
 from smartprocess_navatel.tests.helpers import configure_settings

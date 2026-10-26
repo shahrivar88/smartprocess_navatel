@@ -18,6 +18,7 @@ import json
 import os
 import re
 import types
+from typing import ClassVar
 from unittest.mock import patch
 
 import frappe
@@ -1479,7 +1480,7 @@ class TestNavatelDeviceModeLifecycle(_WebRtcTestCase):
 
     # The settings that feed the browser's SIP session. A token that moved for an
     # unrelated save would replace a registration for nothing.
-    RELEVANT_SETTINGS = {
+    RELEVANT_SETTINGS: ClassVar[dict[str, int]] = {
         "enabled": 1,
         "sip_enabled": 1,
         "sip_domain": SIP_DOMAIN,
@@ -1681,7 +1682,6 @@ class TestNavatelDeviceModeClient(IntegrationTestCase):
         self.assertNotIn("openSocket(", register)
 
     def test_the_credential_is_cleared_when_the_document_is_gone(self):
-        code = _executable_lines()
         opening = self._slice("function openSocket(", "function bindUaEvents(")
         self.assertIn('credentials.sip_password = "";', opening)
         self.assertIn("if (phone.destroyed) {", opening)

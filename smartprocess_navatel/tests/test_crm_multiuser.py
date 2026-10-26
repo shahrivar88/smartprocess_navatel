@@ -1470,7 +1470,7 @@ class TestNavatelIpPhoneNotice(IntegrationTestCase):
 
     # ------------------------------------------------------------- helpers
 
-    def _mapping(self, user: str = None, extension: str = EXT_IP, **values):
+    def _mapping(self, user: str | None = None, extension: str = EXT_IP, **values):
         return _make_mapping(user or self.user, extension, device_mode=DEVICE_IP_PHONE, **values)
 
     def _ring(self, call_id: str, source: str, destination: str = EXT_IP, **extra):

@@ -82,7 +82,7 @@ def _call_rows(timeline):
 def _with_calls(timeline, rows):
     """The timeline with its Call Log element replaced, keeping the original container."""
     if isinstance(timeline, tuple):
-        return timeline[:CALLS_INDEX] + (rows,) + timeline[CALLS_INDEX + 1 :]
+        return (*timeline[:CALLS_INDEX], rows, *timeline[CALLS_INDEX + 1 :])
     replaced = list(timeline)
     replaced[CALLS_INDEX] = rows
     return replaced

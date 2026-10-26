@@ -83,7 +83,7 @@ class TestSecurityHardening(IntegrationTestCase):
     def test_identical_webhook_is_replay_safe(self):
         raw = _webhook_body(callID="sec-replay", source="09120000001", destination=EXT_A)
         _make_mapping(self.user_a, EXT_A)
-        first, first_status = handle_webhook_call(raw, _auth_header())
+        _first, first_status = handle_webhook_call(raw, _auth_header())
         second, second_status = handle_webhook_call(raw, _auth_header())
         self.assertEqual(first_status, 200)
         self.assertEqual(second_status, 200)

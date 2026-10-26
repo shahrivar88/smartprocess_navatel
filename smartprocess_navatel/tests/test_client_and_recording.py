@@ -23,11 +23,11 @@ from smartprocess_navatel.integrations.navatel.recording import (
     assert_safe_recording_path,
     assert_trusted_recording_path,
 )
-from smartprocess_navatel.integrations.navatel.states import CONNECTED, DISABLED, NOT_CONFIGURED, READY
 from smartprocess_navatel.integrations.navatel.sip import (
     EffectiveSip,
     missing_identity_fields,
 )
+from smartprocess_navatel.integrations.navatel.states import CONNECTED, DISABLED, NOT_CONFIGURED, READY
 from smartprocess_navatel.integrations.navatel.webhook import (
     AUTH_MODE_APIKEY_HEADER,
     AUTH_MODE_AUTHORIZATION_HEADER,

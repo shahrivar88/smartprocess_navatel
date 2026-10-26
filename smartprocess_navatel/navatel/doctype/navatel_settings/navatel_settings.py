@@ -40,7 +40,11 @@ DISPLAY_SETTINGS_EVENT = "navatel_settings_changed"
 def _notify_display_settings_changed():
     """One site-wide, empty wake-up. A save must never fail because a socket was down."""
     try:
-        frappe.publish_realtime(DISPLAY_SETTINGS_EVENT, message={}, after_commit=True)
+        # The message is empty and site-wide on purpose: every open page re-reads only
+        # the display settings it is already allowed to read.
+        frappe.publish_realtime(  # nosemgrep: frappe-realtime-pick-room
+            DISPLAY_SETTINGS_EVENT, message={}, after_commit=True
+        )
     except Exception:
         pass
 

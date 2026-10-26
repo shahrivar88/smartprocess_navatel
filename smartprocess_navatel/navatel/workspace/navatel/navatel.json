@@ -1,0 +1,25 @@
+{
+ "content": "[{\"id\":\"navatel_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>نواتل</b></span>\",\"col\":12}},{\"id\":\"navatel_settings\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"تنظیمات نواتل\",\"col\":4}},{\"id\":\"navatel_users\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"نگاشت کاربران/داخلی‌ها\",\"col\":4}},{\"id\":\"navatel_api_log\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"لاگ تماس‌ها و API\",\"col\":4}},{\"id\":\"navatel_webhook_event\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"رویدادهای Webhook\",\"col\":4}}]",
+ "doctype": "Workspace",
+ "icon": "phone",
+ "label": "نواتل",
+ "links": [
+  {"label": "نواتل", "type": "Card Break"},
+  {"label": "تنظیمات نواتل", "link_to": "Navatel Settings", "link_type": "DocType", "type": "Link"},
+  {"label": "نگاشت کاربران/داخلی‌ها", "link_to": "Navatel User Mapping", "link_type": "DocType", "type": "Link"},
+  {"label": "لاگ تماس‌ها و API", "link_to": "Navatel API Log", "link_type": "DocType", "type": "Link"},
+  {"label": "رویدادهای Webhook", "link_to": "Navatel Webhook Event", "link_type": "DocType", "type": "Link"}
+ ],
+ "module": "Navatel",
+ "name": "نواتل",
+ "public": 1,
+ "roles": [{"role": "System Manager"}],
+ "sequence_id": 50,
+ "shortcuts": [
+  {"color": "Grey", "doc_view": "Form", "label": "تنظیمات نواتل", "link_to": "Navatel Settings", "type": "DocType"},
+  {"color": "Grey", "doc_view": "List", "label": "نگاشت کاربران/داخلی‌ها", "link_to": "Navatel User Mapping", "type": "DocType"},
+  {"color": "Grey", "doc_view": "List", "label": "لاگ تماس‌ها و API", "link_to": "Navatel API Log", "type": "DocType"},
+  {"color": "Grey", "doc_view": "List", "label": "رویدادهای Webhook", "link_to": "Navatel Webhook Event", "type": "DocType"}
+ ],
+ "title": "نواتل"
+}

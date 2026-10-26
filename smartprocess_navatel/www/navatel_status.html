@@ -1,0 +1,23 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div dir="rtl" style="max-width: 720px;">
+	<h1>گزارش وضعیت اتصال</h1>
+	<p>این صفحه تماس نمی‌سازد و به نواتل وصل نمی‌شود. «متصل» فقط پس از تست موفق واقعی نمایش داده می‌شود.</p>
+	<table class="table table-bordered">
+		<thead>
+			<tr><th>بخش</th><th>وضعیت</th><th>توضیح</th></tr>
+		</thead>
+		<tbody>
+			{% for row in rows %}
+			<tr>
+				<td>{{ row.name }}</td>
+				<td>{{ row.state }}</td>
+				<td>{{ row.detail }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	<p>آخرین دریافت Webhook: {{ last_webhook or "—" }}</p>
+	<p>نتیجهٔ آخرین تست: {{ last_test_result or "—" }} ({{ last_test_at or "—" }})</p>
+</div>
+{% endblock %}

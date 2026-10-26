@@ -1,0 +1,83 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div dir="rtl" style="max-width: 720px;" id="navatel-softphone-page">
+	<h1>تلفن مرورگری نواتل</h1>
+	<p>
+		این صفحه <b>نمای کنترل</b> همان تلفن مرورگری است که در پس‌زمینهٔ ERPNext و
+		Frappe CRM کار می‌کند؛ تلفن جداگانه‌ای نمی‌سازد. باز کردن یا بستن آن، وضعیت ثبت
+		(Register) شما را تغییر نمی‌دهد.
+	</p>
+
+	<p>
+		وضعیت: <b id="navatel-status">{{ softphone.lifecycle }}</b>
+		— ثبت: <span id="navatel-registration">—</span>
+	</p>
+	<p>
+		<span id="navatel-reason">{{ softphone.reason_label }}</span>
+	</p>
+
+	<p>
+		<button id="navatel-connect" type="button">اتصال مجدد</button>
+		<button id="navatel-disconnect" type="button">قطع اتصال</button>
+		<button id="navatel-enable-notifications" type="button">فعال‌سازی اعلان مرورگر</button>
+	</p>
+
+	<h3>تماس خروجی</h3>
+	<p>
+		<input id="navatel-destination" type="text" dir="ltr" placeholder="09121112233" autocomplete="off" style="min-width: 200px;">
+		<button id="navatel-dial" type="button">تماس</button>
+	</p>
+
+	<div id="navatel-incoming" hidden style="border:1px solid #d1d8dd;border-radius:8px;padding:12px;margin:12px 0;background:#fff7ed;">
+		<b>تماس ورودی</b>
+		<div id="navatel-incoming-from" dir="ltr" style="margin:6px 0;font-weight:600;"></div>
+		<button id="navatel-answer" type="button">پاسخ</button>
+		<button id="navatel-reject" type="button">رد</button>
+	</div>
+
+	<div id="navatel-incall" hidden style="border:1px solid #d1d8dd;border-radius:8px;padding:12px;margin:12px 0;background:#f0f9ff;">
+		<b id="navatel-call-with" dir="ltr"></b>
+		<span id="navatel-duration" dir="ltr" style="margin-inline-start:8px;">00:00</span>
+		<div style="margin-top:8px;">
+			<button id="navatel-mute" type="button">بی‌صدا</button>
+			<button id="navatel-hangup" type="button">قطع تماس</button>
+		</div>
+		<div id="navatel-dtmf" style="margin-top:8px;"></div>
+	</div>
+
+	<h3>تنظیمات مؤثر</h3>
+	<ul id="navatel-config" style="line-height:1.9;"></ul>
+
+	<p id="navatel-message" style="min-height:1.4em;"></p>
+
+	<audio id="navatel-remote-audio" autoplay playsinline></audio>
+
+	{% if softphone.can_diagnose %}
+	<details style="margin-top:16px;">
+		<summary>عیب‌یابی (فقط System Manager)</summary>
+		<pre id="navatel-diagnostics" style="direction:ltr;text-align:left;white-space:pre-wrap;background:#f8f9fa;padding:10px;border-radius:6px;"></pre>
+		<p><small>
+			سیگنالینگ و صدا فقط از همین مرورگر می‌گذرد. هر تماس در CRM Call Log از مسیر
+			Webhook/CDR نواتل ثبت می‌شود؛ این صفحه هیچ رکورد حسابداری یا تاریخی نمی‌سازد.
+		</small></p>
+	</details>
+	{% endif %}
+
+	<p>
+		<small>
+			رمز SIP فقط در حافظهٔ همین تب و فقط تا زمانی که ثبت هستید نگه داشته می‌شود؛
+			در مرورگر ذخیره نمی‌شود، در Console چاپ نمی‌شود و در هیچ گزارشی نوشته نمی‌شود.
+			بستن آخرین تب، ثبت را آزاد می‌کند.
+		</small>
+	</p>
+</div>
+
+<style>
+	.navatel-tone { min-width: 38px; margin: 2px; padding: 4px 8px; cursor: pointer; }
+</style>
+
+<script id="navatel-softphone-boot" type="application/json">{{ softphone | tojson }}</script>
+<script src="/assets/smartprocess_navatel/js/vendor/jssip-3.13.8.min.js"></script>
+<script src="/assets/smartprocess_navatel/js/navatel_softphone.js"></script>
+<script src="/assets/smartprocess_navatel/js/navatel_call_actions.js"></script>
+{% endblock %}

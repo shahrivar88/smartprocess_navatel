@@ -1,0 +1,146 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div dir="rtl" style="max-width: 720px;">
+	<h1>تنظیمات تلفن من</h1>
+	<p>داخلی نواتل خود را اینجا ثبت کنید. این داخلی به‌عنوان مبدأ (from) تماس‌های خروجی شما استفاده می‌شود و هر کارمند فقط داخلی خودش را می‌بیند.</p>
+
+	<p>
+		وضعیت: <b id="navatel-resolution">{{ phone.resolution_label }}</b>
+		{% if not phone.integration_enabled %}
+		— <span style="color:#b45309;">اتصال نواتل توسط مدیر سیستم فعال نشده است.</span>
+		{% endif %}
+	</p>
+
+	<form id="navatel-form" onsubmit="return false;">
+		<h3>داخلی و هویت SIP (مختص این کاربر)</h3>
+		<p>
+			<label>داخلی نواتل<br>
+				<input id="navatel-extension" type="text" value="{{ phone.extension }}" autocomplete="off" style="min-width: 220px;">
+			</label>
+		</p>
+		<p>
+			<label>نام کاربری SIP<br>
+				<input id="navatel-sip-username" type="text" value="{{ phone.sip_username }}" autocomplete="off" style="min-width: 220px;">
+			</label>
+		</p>
+		<p>
+			<label>رمز SIP (SIP Password)<br>
+				<input id="navatel-sip-password" type="password" value="" autocomplete="new-password" placeholder="{% if phone.sip_password_set %}ثبت شده است — برای تغییر، رمز تازه را وارد کنید{% else %}رمز ثبت (Register) این داخلی{% endif %}" style="min-width: 220px;">
+			</label>
+			<br>
+			<small>
+				وضعیت رمز:
+				{% if phone.sip_password_set %}
+				<b style="color:#15803d;">ثبت شده است</b>
+				{% else %}
+				<b style="color:#b45309;">ثبت نشده است</b>
+				{% endif %}
+				— رمز ذخیره‌شده هرگز نمایش داده نمی‌شود.
+			</small>
+		</p>
+		<p>
+			<label>
+				<input id="navatel-clear-sip-password" type="checkbox">
+				رمز SIP ذخیره‌شده را پاک کن
+			</label>
+		</p>
+		<p>
+			<label>
+				<input id="navatel-sip-enabled" type="checkbox" {% if phone.sip_enabled %}checked{% endif %}>
+				SIP برای این کاربر فعال باشد
+			</label>
+		</p>
+		<p>
+			<label>روش استفاده از تلفن<br>
+				<select id="navatel-device-mode" style="min-width: 220px;">
+					{% for mode in phone.device_modes %}
+					<option value="{{ mode }}" {% if phone.device_mode == mode %}selected{% endif %}>{{ mode }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<br>
+			<small>
+				«تلفن IP» یعنی دستگاه فیزیکی این داخلی را ثبت می‌کند. «کامپیوتر / WebRTC» یعنی تلفن مرورگری با همین نام کاربری SIP ثبت می‌شود.
+				حالت «هر دو» هنوز فعال نیست، چون نواتل تأیید نکرده که یک نام کاربری SIP می‌تواند هم‌زمان روی دستگاه و مرورگر ثبت شود و تماس ورودی درست تقسیم شود.
+			</small>
+		</p>
+		<p>
+			<button id="navatel-save" type="button">ذخیره</button>
+			<button id="navatel-disable" type="button">غیرفعال کردن داخلی من</button>
+		</p>
+	</form>
+
+	<p id="navatel-message" style="min-height: 1.4em;"></p>
+
+	<h3>تلفن مرورگری (WebRTC)</h3>
+	{% if phone.softphone.allowed %}
+	<p style="color:#15803d;">
+		وضعیت: <b>{{ phone.softphone.state }}</b> — {{ phone.softphone.reason_label }}
+	</p>
+	<p>
+		<a href="/navatel_softphone">باز کردن تلفن مرورگری</a>
+		— ثبت (Register) فقط با فشردن دکمه در همان صفحه انجام می‌شود؛ باز کردن این اپ هیچ دستگاهی را خودکار ثبت نمی‌کند.
+	</p>
+	{% else %}
+	<p style="color:#b45309;">
+		وضعیت: <b>{{ phone.softphone.state or "غیرفعال" }}</b> — {{ phone.softphone.reason_label }}
+	</p>
+	{% endif %}
+
+	{% if phone.sip_service %}
+	<h3>تنظیمات مشترک SIP (برای تنظیم تلفن IP خودتان)</h3>
+	<p>این مقادیر مشترک کل سیستم است و توسط مدیر نگهداری می‌شود. فقط برای تنظیم دستگاه خودتان از آن‌ها استفاده کنید.</p>
+	<ul>
+		{% for item in phone.sip_service %}
+		<li>{{ item.label }}: <b>{{ item.value }}</b></li>
+		{% endfor %}
+	</ul>
+	{% endif %}
+
+	{% if phone.sip_missing_labels %}
+	<p style="color:#b45309;">
+		برای کامل شدن حساب SIP شما این موارد لازم است: {{ phone.sip_missing_labels | join("، ") }}
+	</p>
+	{% endif %}
+
+	<p><small>این اپ هیچ دستگاهی را ثبت (Register) نمی‌کند و هیچ تماس واقعی نمی‌گیرد. رمز SIP فقط برای ثبت (Register) تلفن شما در آینده است.</small></p>
+</div>
+<script>
+(function () {
+	function message(text, ok) {
+		var el = document.getElementById("navatel-message");
+		el.textContent = text || "";
+		el.style.color = ok ? "#15803d" : "#b91c1c";
+	}
+
+	function call(method, args) {
+		return frappe
+			.call({ method: method, args: args || {}, type: "POST" })
+			.then(function (r) { return r.message; });
+	}
+
+	function reloadSoon() {
+		window.setTimeout(function () { window.location.reload(); }, 700);
+	}
+
+	document.getElementById("navatel-save").addEventListener("click", function () {
+		call("smartprocess_navatel.integrations.navatel.selfservice.save_my_phone", {
+			extension: document.getElementById("navatel-extension").value,
+			sip_username: document.getElementById("navatel-sip-username").value,
+			sip_password: document.getElementById("navatel-sip-password").value,
+			clear_sip_password: document.getElementById("navatel-clear-sip-password").checked ? 1 : 0,
+			sip_enabled: document.getElementById("navatel-sip-enabled").checked ? 1 : 0,
+			device_mode: document.getElementById("navatel-device-mode").value,
+		})
+			.then(function () { message("ذخیره شد.", true); reloadSoon(); })
+			.catch(function (e) { message((e && e.message) || "ذخیره ناموفق بود", false); });
+	});
+
+	document.getElementById("navatel-disable").addEventListener("click", function () {
+		call("smartprocess_navatel.integrations.navatel.selfservice.disable_my_phone")
+			.then(function () { message("داخلی شما غیرفعال شد.", true); reloadSoon(); })
+			.catch(function (e) { message((e && e.message) || "عملیات ناموفق بود", false); });
+	});
+})();
+</script>
+{% endblock %}

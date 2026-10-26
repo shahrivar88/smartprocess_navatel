@@ -16,7 +16,7 @@ It does not edit Frappe, ERPNext, or CRM core.
 
 | Component | Support |
 | --- | --- |
-| App | 1.1.4 |
+| App | 1.1.5 |
 | Frappe / ERPNext | v16 |
 | Frappe CRM | 1.85.1 or later (verified on 1.89.1) |
 | Python | 3.14 |

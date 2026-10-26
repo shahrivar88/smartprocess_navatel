@@ -41,7 +41,7 @@ the Desk party forms are optional.
 | Real outbound call (click-to-dial / softphone) | Tested (IP) / Untested (WebRTC) | Click-to-dial was used against the PBX; a real WebRTC call was not. |
 | Recording download | Tested (shape) / Untested (live) | Endpoint validation and permissions are covered; a real recording download was not. |
 | Dark mode / RTL / mobile layout | Tested | Browser tests on the call surfaces. |
-| Migration from 1.1.3 | Tested | No schema or patch change in 1.1.4. |
+| Migration from 1.1.3 | Tested | No schema or patch change in 1.1.5. |
 | Uninstall | Code Verified | Keeps CRM Call Logs. |
 
 ## Browser support

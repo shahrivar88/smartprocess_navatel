@@ -38,7 +38,7 @@ bench --site <site> clear-cache
 `after_migrate` syncs CRM Form Scripts and the Navatel sidebar. Existing Settings,
 mappings, Webhook Events and CRM Call Logs stay in place.
 
-No new data patch is required for 1.1.4. The UI, realtime and whitelist changes are
+No new data patch is required for 1.1.5. The UI, realtime and whitelist changes are
 code-only; settings, mappings and CRM Call Logs stay in place.
 
 ## Required Navatel Settings

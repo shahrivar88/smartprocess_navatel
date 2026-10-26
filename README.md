@@ -1,6 +1,6 @@
 # smartprocess_navatel
 
-> **Project status: pre-release, not licensed.** Version 1.1.3 is verified on a private
+> **Project status: pre-release, not licensed.** Version 1.1.4 is verified on a private
 > staging stack. No license has been selected and no `LICENSE` file is included; the app
 > reports `UNLICENSED`. Do not publish, redistribute, or accept outside contributions
 > until the release checklist in [docs/development.md](docs/development.md) is complete.

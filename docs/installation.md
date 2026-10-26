@@ -74,7 +74,7 @@ bench --site <site> migrate
 bench --site <site> clear-cache
 ```
 
-No data patch is required for 1.1.3. Settings, mappings, webhook events and CRM Call Logs
+No data patch is required for 1.1.4. Settings, mappings, webhook events and CRM Call Logs
 stay in place.
 
 ## Uninstall

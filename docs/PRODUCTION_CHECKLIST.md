@@ -5,7 +5,7 @@ is not the live telephony target.
 
 ## Before traffic
 
-- [ ] App version is 1.1.1 (or the approved commit).
+- [ ] App version is 1.1.2 (or the approved commit).
 - [ ] `bench --site <site> list-apps` shows `smartprocess_navatel`.
 - [ ] `bench --site <site> migrate` completed. No unexpected pending patches.
 - [ ] Backend was restarted if Gunicorn uses `--preload`.

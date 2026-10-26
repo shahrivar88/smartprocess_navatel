@@ -2,16 +2,37 @@
 
 All notable changes to `smartprocess_navatel`.
 
-## Unreleased
+## 1.1.2
+
+Fixes the realtime socket that blocked the incoming-call popup in both shells, and makes
+the dialer panel compact and height-stable.
 
 ### Fixed
 
+- The realtime socket now connects from the public domain. The frontend nginx template
+  rewrites the `/socket.io` `Origin` header from the request `Host`
+  (`$proxy_x_forwarded_proto://$host`), so the hostname sent as `Host` and the hostname in
+  `Origin` match and Frappe's same-origin check passes. Previously it was hard-wired to
+  `//erp.local`, which produced `connect_error: Invalid origin` whenever the site was
+  reached as `erp.smartprocess.co`.
+- Realtime authentication now calls the app server directly. `webserver_host=backend` and
+  `webserver_port=8000` are both set in `common_site_config.json`, so `realtime/utils.js`
+  uses `http://backend:8000` instead of the public origin, which is not reliably reachable
+  from inside the `websocket` container. Requests still carry
+  `X-Frappe-Site-Name: erp.local`.
 - The incoming-call popup now works in the Frappe CRM shell. The socket namespace was
   read from `window.site_name` and `frappe.boot.sitename`; the CRM shell prints boot keys
   as bare globals (`window.sitename`) and defines no `window.frappe`, so the app joined
   namespace `/`, which the realtime server rejects as `Invalid namespace`. The name is now
   read from `frappe.boot.sitename`, then `window.site_name`, then `window.sitename`, and a
   missing name fails loudly instead of joining `/`.
+- The dialer panel is compact: the «شماره‌گیر» title, the full-width footer «بستن» button
+  and the keyboard hint line are gone. A 26px round «×» in the header closes it, and
+  paddings, gaps and the keypad were tightened. The «تلفن IP» chip is kept.
+- The dialer no longer jumps in height while a number is typed. The name line under the
+  number has a fixed 18px single-line height, the previous answer stays visible (dimmed)
+  until the debounced lookup answers, and an in-flight lookup for an older number can no
+  longer overwrite a newer one.
 
 ## 1.1.1
 

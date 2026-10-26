@@ -196,11 +196,11 @@
 		style.textContent = [
 			// ---- the panel
 			".navatel-dial{position:fixed;z-index:2300;box-sizing:border-box;",
-			"width:330px;max-width:calc(100vw - 24px);max-height:calc(100vh - 110px);overflow:auto;",
+			"width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 110px);overflow:auto;",
 			"direction:rtl;text-align:right;color:#1f2937;font-family:inherit;",
 			"background:rgba(255,255,255,.94);",
 			"-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);",
-			"border:1px solid rgba(40,124,184,.16);border-radius:16px;padding:14px;",
+			"border:1px solid rgba(40,124,184,.16);border-radius:14px;padding:12px;",
 			"box-shadow:0 12px 32px rgba(15,23,42,.10),0 1px 2px rgba(15,23,42,.05);",
 			"transform-origin:bottom left;animation:navatel-dial-in .14s ease-out}",
 			"@keyframes navatel-dial-in{from{opacity:0;transform:translateY(6px) scale(.98)}",
@@ -225,33 +225,43 @@
 			"box-shadow:0 0 0 6px rgba(40,124,184,.10),0 6px 18px rgba(40,124,184,.20)}",
 			".navatel-dial__launcher svg{display:block}",
 
-			// ---- head
-			".navatel-dial__head{display:flex;align-items:center;justify-content:space-between;gap:8px}",
-			".navatel-dial__title{font-size:14px;font-weight:700;color:#1f2b3a}",
+			// ---- head: a small close control, and the engine chip
+			".navatel-dial__head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}",
+			".navatel-dial__close{box-sizing:border-box;width:26px;height:26px;padding:0;border-radius:50%;",
+			"display:flex;align-items:center;justify-content:center;cursor:pointer;",
+			"border:1px solid rgba(40,124,184,.20);background:#f4f9fe;color:#4b6478;",
+			"font-family:inherit;font-size:15px;line-height:1;",
+			"transition:background .12s ease,border-color .12s ease,color .12s ease}",
+			".navatel-dial__close:hover{background:#e4f1fd;border-color:#a8d3f2;color:#1d6ba3}",
+			".navatel-dial__close:focus-visible{outline:2px solid #287CB8;outline-offset:2px}",
 			".navatel-dial__chip{font-size:11px;color:#287CB8;background:#DCEFFF;border-radius:999px;",
 			"padding:3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}",
 
 			// ---- the number, always left-to-right, like every dialler
 			".navatel-dial__input{direction:ltr;text-align:left;unicode-bidi:plaintext;",
-			"width:100%;box-sizing:border-box;margin-block-start:10px;padding:10px 12px;",
-			"font-size:17px;letter-spacing:.5px;border:1px solid #dbe3ec;border-radius:10px;",
+			"width:100%;box-sizing:border-box;margin-block-start:8px;padding:9px 11px;",
+			"font-size:16px;letter-spacing:.5px;border:1px solid #dbe3ec;border-radius:10px;",
 			"font-family:ui-monospace,Consolas,monospace;background:#fbfcfe}",
 			".navatel-dial__input:focus{outline:none;border-color:#7FBEEA;background:#fff;",
 			"box-shadow:0 0 0 3px rgba(40,124,184,.10)}",
-			".navatel-dial__match{min-height:1.15em;margin-block-start:6px;font-size:12px;color:#5b6675}",
+			// One fixed line: the name under the number can arrive, change or clear while the
+			// operator types, and the panel must never grow or shrink because of it.
+			".navatel-dial__match{height:18px;line-height:18px;margin-block-start:5px;font-size:12px;",
+			"color:#5b6675;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
 			".navatel-dial__match--internal{color:#0f766e}",
 			".navatel-dial__match--warn{color:#b45309}",
-			".navatel-dial__status{margin-block-start:8px;padding:8px 10px;border-radius:10px;",
+			".navatel-dial__match--stale{color:#a8b1bd}",
+			".navatel-dial__status{margin-block-start:6px;padding:7px 9px;border-radius:10px;",
 			"font-size:12.5px;background:#eef4fb;color:#1e3a5f;min-height:1.1em}",
 			".navatel-dial__status--live{background:#e8f6ee;color:#14532d}",
 			".navatel-dial__status--bad{background:#fdecea;color:#991b1b}",
 			".navatel-dial__status--muted{background:#f3f4f6;color:#4b5563}",
 
 			// ---- the keypad: its own left-to-right grid, so 1 2 3 stays 1 2 3
-			".navatel-dial__keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;",
-			"margin-block-start:10px;direction:ltr}",
+			".navatel-dial__keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;",
+			"margin-block-start:8px;direction:ltr}",
 			".navatel-dial__key{cursor:pointer;border:1px solid #e3e9f0;background:#f8fafc;",
-			"border-radius:11px;padding:8px 0;font-family:inherit;font-size:16px;line-height:1.1;",
+			"border-radius:10px;padding:6px 0;font-family:inherit;font-size:15px;line-height:1.1;",
 			"color:#22303f;display:flex;flex-direction:column;align-items:center;gap:1px;",
 			"transition:background .12s ease,border-color .12s ease,transform .12s ease}",
 			".navatel-dial__key:hover{background:#eef6fd;border-color:#a8d3f2}",
@@ -259,47 +269,45 @@
 			".navatel-dial__key-sub{font-size:9px;color:#93a1b1;letter-spacing:.6px}",
 
 			// ---- the actions: the primary button keeps the large slot on either state
-			".navatel-dial__actions{display:flex;gap:8px;margin-block-start:10px;direction:rtl}",
+			".navatel-dial__actions{display:flex;gap:8px;margin-block-start:8px;direction:rtl}",
 			".navatel-dial__actions>button{flex:1 1 0}",
 			".navatel-dial__actions>button.navatel-dial__primary{flex:2 1 0}",
 			".navatel-dial__call{cursor:pointer;border:1px solid #16a34a;background:#16a34a;",
-			"color:#fff;border-radius:11px;padding:10px 0;font-family:inherit;font-size:14px;",
+			"color:#fff;border-radius:10px;padding:8px 0;font-family:inherit;font-size:14px;",
 			"font-weight:700;box-shadow:0 6px 16px rgba(22,163,74,.20);",
 			"transition:background .12s ease,box-shadow .12s ease}",
 			".navatel-dial__call:hover{background:#15803d}",
 			".navatel-dial__call:disabled{cursor:not-allowed;background:#cbd5e1;border-color:#cbd5e1;",
 			"box-shadow:none}",
 			".navatel-dial__stop{cursor:pointer;border:1px solid #dc2626;background:#fff;color:#dc2626;",
-			"border-radius:11px;padding:10px 0;font-family:inherit;font-size:14px;font-weight:700;",
+			"border-radius:10px;padding:8px 0;font-family:inherit;font-size:14px;font-weight:700;",
 			"transition:background .12s ease}",
 			".navatel-dial__stop:hover{background:#fdecea}",
 			".navatel-dial__plain{cursor:pointer;border:1px solid #dbe3ec;background:#f8fafc;",
-			"border-radius:11px;padding:10px 0;font-family:inherit;font-size:13px;color:#22303f;",
+			"border-radius:10px;padding:8px 0;font-family:inherit;font-size:13px;color:#22303f;",
 			"transition:background .12s ease,border-color .12s ease}",
 			".navatel-dial__plain:hover{background:#eef6fd;border-color:#a8d3f2}",
 
 			// ---- the phonebook
-			".navatel-dial__section{margin-block-start:12px;font-size:11px;font-weight:700;color:#93a1b1}",
+			".navatel-dial__section{margin-block-start:10px;font-size:11px;font-weight:700;color:#93a1b1}",
 			".navatel-dial__search input{direction:rtl;text-align:right;width:100%;box-sizing:border-box;",
 			"margin-block-start:5px;padding:8px 11px;font-size:13px;border:1px solid #dbe3ec;",
 			"border-radius:10px;font-family:inherit;background:#fbfcfe}",
 			".navatel-dial__search input:focus{outline:none;border-color:#7FBEEA;background:#fff;",
 			"box-shadow:0 0 0 3px rgba(40,124,184,.10)}",
-			".navatel-dial__list{margin-block-start:6px;max-height:158px;overflow:auto}",
+			".navatel-dial__list{margin-block-start:6px;max-height:132px;overflow:auto}",
 			".navatel-dial__item{display:block;width:100%;text-align:right;cursor:pointer;",
-			"border:1px solid #e6ebf1;background:#fff;border-radius:10px;padding:7px 9px;",
-			"margin-block-end:5px;font-family:inherit;font-size:12.5px;color:#22303f}",
+			"border:1px solid #e6ebf1;background:#fff;border-radius:10px;padding:6px 8px;",
+			"margin-block-end:4px;font-family:inherit;font-size:12.5px;color:#22303f}",
 			".navatel-dial__item:hover{background:#f6fafd;border-color:#a8d3f2}",
 			".navatel-dial__item-meta{display:block;font-size:11px;color:#7c8899;",
 			"direction:ltr;text-align:right}",
 			".navatel-dial__note{margin-block-start:8px;font-size:11px;color:#93a1b1;line-height:1.6}",
-			".navatel-dial__foot{display:flex;gap:8px;margin-block-start:10px}",
-			".navatel-dial__foot>button{flex:1 1 0}",
 
 			// ---- motion is decoration; it is the first thing to go
 			"@media (prefers-reduced-motion: reduce){.navatel-dial{animation:none}",
 			".navatel-dial__launcher,.navatel-dial__key,.navatel-dial__call,.navatel-dial__stop,",
-			".navatel-dial__plain{transition:none}}"
+			".navatel-dial__plain,.navatel-dial__close{transition:none}}"
 		].join("");
 		document.head.appendChild(style);
 	}
@@ -316,8 +324,12 @@
 		root.hidden = true;
 
 		var head = el("div", "navatel-dial__head");
-		head.appendChild(el("span", "navatel-dial__title", "شماره‌گیر"));
+		var closeButton = button("×", "navatel-dial__close", close);
+		closeButton.setAttribute("aria-label", "بستن شماره‌گیر");
+		closeButton.title = "بستن";
+		head.appendChild(closeButton);
 		var chip = el("span", "navatel-dial__chip", "—");
+		chip.setAttribute("dir", "ltr");
 		head.appendChild(chip);
 
 		// The number itself is LTR even though everything around it is RTL: a phone number
@@ -380,15 +392,6 @@
 		var list = el("div", "navatel-dial__list");
 		search.appendChild(list);
 
-		var note = el(
-			"div",
-			"navatel-dial__note",
-			"Enter تماس · «-» پایان تماس · Backspace حذف · Escape یا کلیک بیرون، بستن."
-		);
-
-		var foot = el("div", "navatel-dial__foot");
-		foot.appendChild(button("بستن", "navatel-dial__plain", close));
-
 		root.appendChild(head);
 		root.appendChild(input);
 		root.appendChild(match);
@@ -396,8 +399,6 @@
 		root.appendChild(keys);
 		root.appendChild(actions);
 		root.appendChild(search);
-		root.appendChild(note);
-		root.appendChild(foot);
 		document.body.appendChild(root);
 
 		ui = {
@@ -586,12 +587,18 @@
 	}
 
 	function onTyped() {
-		renderMatch("");
 		var value = text(panel().input.value, "");
 		clearTimer("lookup");
+		// A newer keystroke owns the answer now: an in-flight lookup for the old number
+		// must not paint over it when it lands.
+		requestSeq += 1;
 		if (!value) {
+			renderMatch("");
 			return;
 		}
+		// Keep the last known name on screen (dimmed) until the new answer arrives. Clearing
+		// it here made the panel blink and change height on every digit.
+		markMatchPending();
 		lookupTimer = window.setTimeout(function () {
 			identify(value);
 		}, LOOKUP_DEBOUNCE_MS);
@@ -615,8 +622,21 @@
 				renderMatch(text(answer && answer.label, ""), answer);
 			})
 			.catch(function () {
+				if (seq !== requestSeq || !ui) {
+					return;
+				}
 				// A number nobody knows is the ordinary case, not an error to show.
+				renderMatch("");
 			});
+	}
+
+	// Dim the previous answer while a new lookup is pending. The line keeps its text and
+	// its height, so nothing moves between keystrokes.
+	function markMatchPending() {
+		if (!ui || !ui.match.textContent) {
+			return;
+		}
+		ui.match.classList.add("navatel-dial__match--stale");
 	}
 
 	function renderMatch(label, answer) {

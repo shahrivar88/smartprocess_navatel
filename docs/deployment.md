@@ -14,10 +14,13 @@ Install this app on a compatible Frappe bench. Do not edit Frappe, ERPNext or CR
 Installation-specific values come from `Navatel Settings` and `Navatel User Mapping`.
 Do not hardcode a company domain, IP, tenant, extension or credential in the app.
 
+For the full install and first-run flow see [installation.md](installation.md). For
+configuration see [configuration.md](configuration.md).
+
 ## Install
 
 ```bash
-bench get-app <repository-url> --branch review/hardening-20261025
+bench get-app <repository-url> --branch <tag>
 bench --site <site> install-app smartprocess_navatel
 bench --site <site> migrate
 bench --site <site> clear-cache
@@ -35,8 +38,8 @@ bench --site <site> clear-cache
 `after_migrate` syncs CRM Form Scripts and the Navatel sidebar. Existing Settings,
 mappings, Webhook Events and CRM Call Logs stay in place.
 
-No new data patch is required for 1.1.1. The whitelist, POST-only methods and CDR
-join change are code-only.
+No new data patch is required for 1.1.3. The UI, realtime and whitelist changes are
+code-only; settings, mappings and CRM Call Logs stay in place.
 
 ## Required Navatel Settings
 
@@ -79,10 +82,10 @@ right, or the browser connects and the server refuses it.
    ```nginx
    proxy_set_header Host $host;
    proxy_set_header Origin $proxy_x_forwarded_proto://$host;
-   proxy_set_header X-Frappe-Site-Name erp.local;
+   proxy_set_header X-Frappe-Site-Name <site-name>;
    ```
 
-   Hard-coding the site name (for example `//erp.local`) makes `Origin` differ from the
+   Hard-coding the site name (for example `//<site-name>`) makes `Origin` differ from the
    public `Host` and produces `connect_error: Invalid origin`.
 
 2. **Realtime authentication must be able to call the app server.** When both keys exist,

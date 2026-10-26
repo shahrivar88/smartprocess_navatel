@@ -2,6 +2,36 @@
 
 All notable changes to `smartprocess_navatel`.
 
+## Unreleased — open-source readiness
+
+No runtime behaviour changed in this section.
+
+### Added
+
+- Public documentation set: installation, configuration, architecture, realtime, webhooks,
+  WebRTC, compatibility, troubleshooting, development and deployment.
+- `README.fa.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue and pull
+  request templates, and a CI workflow that runs lint, JavaScript harnesses and browser
+  layout tests.
+- `tests/js/portability_guard.mjs`: fails on private hostnames, IPs, paths, accounts,
+  private documents, key material, or missing public docs.
+
+### Changed
+
+- Private handoff, production-checklist and security-review documents were moved out of
+  this repository; they are kept in the maintainers' private knowledge base.
+- Documentation no longer contains a real site name, public domain, IP or host path.
+- `app_license` is `UNLICENSED` and the MIT scaffold `license.txt` was removed. The license
+  decision is still open; see `docs/development.md`.
+- `pyproject.toml` no longer carries an internal email address.
+
+### Fixed
+
+- Ruff findings: import order, shadowed `field` names in the phonebook, iterable
+  concatenation, unused variables, implicit optional and a mutable class attribute.
+- `form_scripts._template` accepts only a base file name, so a caller cannot walk out of
+  the module directory.
+
 ## 1.1.3
 
 One visual language for both call surfaces. Behaviour, permissions and the realtime
@@ -41,13 +71,13 @@ the dialer panel compact and height-stable.
   rewrites the `/socket.io` `Origin` header from the request `Host`
   (`$proxy_x_forwarded_proto://$host`), so the hostname sent as `Host` and the hostname in
   `Origin` match and Frappe's same-origin check passes. Previously it was hard-wired to
-  `//erp.local`, which produced `connect_error: Invalid origin` whenever the site was
-  reached as `erp.smartprocess.co`.
+  `//<site-name>`, which produced `connect_error: Invalid origin` whenever the site was
+  reached as `<public-host>`.
 - Realtime authentication now calls the app server directly. `webserver_host=backend` and
   `webserver_port=8000` are both set in `common_site_config.json`, so `realtime/utils.js`
   uses `http://backend:8000` instead of the public origin, which is not reliably reachable
   from inside the `websocket` container. Requests still carry
-  `X-Frappe-Site-Name: erp.local`.
+  `X-Frappe-Site-Name: <site-name>`.
 - The incoming-call popup now works in the Frappe CRM shell. The socket namespace was
   read from `window.site_name` and `frappe.boot.sitename`; the CRM shell prints boot keys
   as bare globals (`window.sitename`) and defines no `window.frappe`, so the app joined

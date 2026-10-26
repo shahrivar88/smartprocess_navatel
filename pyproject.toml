@@ -1,7 +1,7 @@
 [project]
 name = "smartprocess_navatel"
 authors = [
-    { name = "Smart Process", email = "info@smartprocess.local"}
+    { name = "Smart Process" }
 ]
 description = "Navatel PBX integration for Frappe CRM"
 requires-python = ">=3.14"
@@ -56,6 +56,10 @@ ignore = [
     "UP032", # Use f-string instead of `format` call (translations)
     "UP037", # quoted annotations
     "UP040", # Use type aliases instead of type annotations
+    # Persian text uses non-ASCII letters and digits on purpose.
+    "RUF001",
+    "RUF002",
+    "RUF003",
 ]
 typing-modules = ["frappe.types.DF"]
 

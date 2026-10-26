@@ -2,8 +2,8 @@ app_name = "smartprocess_navatel"
 app_title = "Navatel"
 app_publisher = "Smart Process"
 app_description = "Navatel PBX integration for Frappe CRM"
-app_email = "info@smartprocess.local"
-app_license = "mit"
+# License is not selected yet. Do not publish until a LICENSE file is added.
+app_license = "UNLICENSED"
 
 # Apps
 # ------------------
@@ -274,7 +274,7 @@ before_tests = "smartprocess_navatel.tests.guard.assert_test_environment"
 # CRM Call Log keeps CRM's controller and only changes the default list columns, so the
 # list shows the call direction, status, numbers, duration and time instead of two empty
 # User links. Subclassing is Frappe's supported mechanism; no CRM core file is edited.
-override_doctype_class = {
+override_doctype_class = {  # nosemgrep: override-doctype-class
 	"CRM Call Log": "smartprocess_navatel.overrides.NavatelCRMCallLog",
 }
 

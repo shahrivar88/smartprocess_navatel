@@ -102,11 +102,15 @@ approval.
 
 ## Read next
 
-- `docs/HANDOFF.md`
-- `docs/SECURITY_REVIEW.md`
-- `docs/PRODUCTION_CHECKLIST.md`
-- `docs/DEPLOYMENT.md`
-- `docs/ARCHITECTURE.md`
-- `docs/SKILLS.md`
 - `README.md`
+- `docs/installation.md`
+- `docs/configuration.md`
+- `docs/architecture.md`
+- `docs/realtime.md`
+- `docs/webhooks.md`
+- `docs/webrtc.md`
+- `docs/compatibility.md`
+- `docs/troubleshooting.md`
+- `docs/development.md`
+- `SECURITY.md`
 - `CHANGELOG.md`

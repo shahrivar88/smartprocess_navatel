@@ -1,5 +1,10 @@
 # smartprocess_navatel
 
+> **Project status: pre-release, not licensed.** Version 1.1.3 is verified on a private
+> staging stack. No license has been selected and no `LICENSE` file is included; the app
+> reports `UNLICENSED`. Do not publish, redistribute, or accept outside contributions
+> until the release checklist in [docs/development.md](docs/development.md) is complete.
+
 Navatel (Navaphone) PBX integration for **Frappe CRM** and **ERPNext**.
 
 The app turns Navatel call events into native records: one provider call becomes exactly
@@ -8,8 +13,27 @@ click-to-call / call-back action and the call recording. On top of that it adds 
 **browser softphone**, a **floating dialer**, one **central phonebook resolver** and a
 **scoped access rule** for `CRM Call Log`.
 
-Install and Ubuntu handoff notes live in `docs/DEPLOYMENT.md` and `docs/HANDOFF.md`.
-A coding agent that opens this repository should start with `AGENTS.md`.
+Start with [docs/installation.md](docs/installation.md). The rest of the documentation is
+indexed below. A coding agent that opens this repository should start with `AGENTS.md`.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [Installation](docs/installation.md) | prerequisites, install, first checks |
+| [Configuration](docs/configuration.md) | every setting, user mapping, display scopes |
+| [Architecture](docs/architecture.md) | request path, modules, extension points |
+| [Realtime](docs/realtime.md) | event flow, namespace, proxy requirements |
+| [Webhooks](docs/webhooks.md) | endpoints, authentication, lifecycle |
+| [WebRTC](docs/webrtc.md) | browser phone, SIP credentials, limits |
+| [Compatibility](docs/compatibility.md) | tested versions and support status |
+| [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix |
+| [Deployment](docs/deployment.md) | upgrade, rollback, Docker notes |
+| [Development](docs/development.md) | tests, layout, release process |
+| [Security policy](SECURITY.md) | reporting and security model |
+| [Contributing](CONTRIBUTING.md) | workflow and rules |
+
+A Persian overview is in [README.fa.md](README.fa.md).
 
 The app does not modify Frappe, ERPNext or CRM core files. Every extension point it uses
 is a documented Frappe hook (`before_request`, `page_renderer`, `override_doctype_class`,
@@ -846,7 +870,11 @@ API exists, the app does not invent endpoints and does not send contact data any
 
 ## License and third-party code
 
-MIT. See `license.txt`.
+**License: not selected.** This repository is not licensed for redistribution. `hooks.py`
+reports `app_license = "UNLICENSED"` and no `LICENSE` file is included. The decision and
+its consequences are tracked in [docs/development.md](docs/development.md). Until it is
+made, do not publish the repository, publish a package or image, or accept outside
+contributions.
 
 The vendored **JsSIP** bundle (`public/js/vendor/jssip-3.13.8.min.js`) is third-party
 software under the MIT license, included so the browser softphone needs no build step. Its

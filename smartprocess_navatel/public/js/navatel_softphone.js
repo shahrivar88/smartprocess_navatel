@@ -639,32 +639,68 @@
 	var audioResumeArmed = false;
 	var overlay = null;
 
+	var SVG_NS = "http://www.w3.org/2000/svg";
+	var PHONE_PATH =
+		"M7.7 3.6 L9.4 7 A1.6 1.6 0 0 1 9.1 8.9 L7.7 10.2 " +
+		"A13.4 13.4 0 0 0 13.8 16.3 L15.1 14.9 A1.6 1.6 0 0 1 17 14.6 " +
+		"L20.4 16.3 A1.6 1.6 0 0 1 21.3 17.8 L21.3 20.1 A2 2 0 0 1 19.1 22.1 " +
+		"A17.6 17.6 0 0 1 3.5 5.8 A2 2 0 0 1 5.5 3.6 Z";
+	var PHONE_OFF_PATH = PHONE_PATH + " M3 3 L21 21";
+	var MIC_PATH =
+		"M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z " +
+		"M5 11a7 7 0 0 0 14 0 M12 18v3";
+	var LINK_PATH =
+		"M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1 " +
+		"M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1";
+
 	function overlayNodes() {
 		if (overlay || PAGE_MODE || !document.body) {
 			return overlay;
 		}
 		ensureOverlayStyle();
-		var root = tag("div", "navatel-overlay");
+		var root = tag("div", "nv-card navatel-overlay");
 		root.id = "navatel-call-overlay";
 		root.setAttribute("role", "alertdialog");
 		root.setAttribute("aria-live", "assertive");
+		root.setAttribute("dir", "rtl");
 		root.hidden = true;
 
-		var head = tag("div", "navatel-overlay__head");
-		var title = tag("span", "navatel-overlay__title");
+		var head = tag("div", "nv-head navatel-overlay__head");
+		var heading = tag("div", "nv-heading");
+		var title = tag("span", "nv-title navatel-overlay__title");
 		title.textContent = "تماس ورودی";
-		var chip = tag("span", "navatel-overlay__chip");
+		var chip = tag("span", "nv-chip navatel-overlay__chip");
 		chip.hidden = true;
-		head.appendChild(title);
-		head.appendChild(chip);
+		heading.appendChild(title);
+		heading.appendChild(chip);
 
-		var caller = tag("div", "navatel-overlay__caller");
-		var number = tag("div", "navatel-overlay__number");
+		var close = tag("button", "nv-iconbtn navatel-overlay__close");
+		close.type = "button";
+		close.textContent = "×";
+		close.setAttribute("aria-label", "بستن اعلان تماس");
+		close.title = "بستن";
+		close.hidden = true;
+		close.addEventListener("click", dismissOverlay);
+		head.appendChild(heading);
+		head.appendChild(close);
+
+		var body = tag("div", "nv-body");
+		var callerRow = tag("div", "nv-caller");
+		var avatar = tag("span", "nv-avatar");
+		avatar.appendChild(svgIcon(PHONE_PATH));
+		var callerText = tag("div", "nv-caller__text");
+		var caller = tag("div", "nv-name navatel-overlay__caller");
+		var number = tag("div", "nv-number navatel-overlay__number");
+		callerText.appendChild(caller);
+		callerText.appendChild(number);
+		callerRow.appendChild(avatar);
+		callerRow.appendChild(callerText);
+
 		// «به: …» is the colleague this call reached, named by the same resolver that
 		// names the caller — never a raw extension or SIP username.
-		var recipient = tag("div", "navatel-overlay__recipient");
-		var note = tag("div", "navatel-overlay__note");
-		var actions = tag("div", "navatel-overlay__actions");
+		var recipient = tag("div", "nv-meta navatel-overlay__recipient");
+		var note = tag("div", "nv-note navatel-overlay__note");
+		var actions = tag("div", "nv-actions navatel-overlay__actions");
 		// The controls live in their own container, and the duration in its own node, so a
 		// re-render never has to touch a button that is being pressed. See overlayButtons.
 		var buttons = tag("div", "navatel-overlay__buttons");
@@ -672,18 +708,19 @@
 		actions.appendChild(buttons);
 		actions.appendChild(status);
 
+		body.appendChild(callerRow);
+		body.appendChild(recipient);
+		body.appendChild(note);
+		body.appendChild(actions);
 		root.appendChild(head);
-		root.appendChild(caller);
-		root.appendChild(number);
-		root.appendChild(recipient);
-		root.appendChild(note);
-		root.appendChild(actions);
+		root.appendChild(body);
 		document.body.appendChild(root);
 
 		overlay = {
 			root: root,
 			title: title,
 			chip: chip,
+			close: close,
 			caller: caller,
 			number: number,
 			recipient: recipient,
@@ -703,28 +740,103 @@
 		}
 		var style = document.createElement("style");
 		style.id = "navatel-overlay-style";
+		// The token block and .nv-* components are the same contract as the IP-phone notice
+		// in navatel_call_actions.js. Keep the two blocks identical.
 		style.textContent = [
-			".navatel-overlay{position:fixed;inset-inline-end:16px;inset-block-end:16px;z-index:2100;",
-			"width:330px;background:#fff;border:1px solid #d1d8dd;border-radius:12px;",
-			"box-shadow:0 12px 32px rgba(0,0,0,.16);padding:14px 16px;font-family:inherit;",
-			"direction:rtl;text-align:right}",
-			".navatel-overlay__head{display:flex;justify-content:space-between;gap:8px;align-items:center}",
-			".navatel-overlay__title{font-weight:600;font-size:14px}",
-			".navatel-overlay__chip{font-size:12px;color:#6b7280}",
-			".navatel-overlay__caller{margin-top:8px;font-size:15px;font-weight:600}",
-			".navatel-overlay__number{margin-top:2px;font-size:13px;color:#4b5563;direction:ltr;text-align:right}",
-			".navatel-overlay__recipient{margin-top:4px;font-size:12px;color:#374151}",
-			".navatel-overlay__note{margin-top:6px;font-size:12px;color:#b45309;min-height:1em}",
-			".navatel-overlay__actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}",
-			".navatel-overlay__buttons{display:flex;gap:8px;flex-wrap:wrap}",
-			".navatel-overlay__btn{cursor:pointer;border:1px solid #d1d8dd;background:#f8f9fa;",
-			"border-radius:6px;padding:6px 12px;font-size:13px;font-family:inherit}",
-			".navatel-overlay__btn--primary{background:#2490ef;border-color:#2490ef;color:#fff}",
-			".navatel-overlay__btn--danger{background:#e03636;border-color:#e03636;color:#fff}",
-			".navatel-overlay__btn--quiet{background:#fff}",
-			".navatel-overlay__status{margin-top:0;font-size:12px;color:#6b7280}"
+			".nv-card{--nv-bg:var(--surface-modal,#fff);--nv-fg:var(--ink-gray-9,#1f2937);",
+			"--nv-muted:var(--ink-gray-5,#6b7280);--nv-subtle:var(--ink-gray-4,#9ca3af);",
+			"--nv-border:var(--outline-gray-2,#e3e8ef);--nv-hover:var(--surface-gray-2,#f4f6f8);",
+			"--nv-success:var(--green-500,#16a34a);--nv-danger:var(--red-500,#dc2626);",
+			"--nv-accent:var(--blue-500,#2490ef);",
+			"--nv-shadow:0 16px 40px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);",
+			"box-sizing:border-box;background:var(--nv-bg);color:var(--nv-fg);",
+			"border:1px solid var(--nv-border);border-radius:14px;box-shadow:var(--nv-shadow);",
+			"font-family:inherit;direction:rtl;text-align:right;overflow:hidden}",
+			// Dark mode: Frappe's own tokens win when they exist; the fallbacks make the card
+			// readable in a shell that only sets the attribute and no tokens.
+			'html[data-theme="dark"] .nv-card,html[data-theme-mode="dark"] .nv-card,html.dark .nv-card{',
+			"--nv-bg:var(--surface-modal,#1f2937);--nv-fg:var(--ink-gray-9,#f3f4f6);",
+			"--nv-border:var(--outline-gray-2,#3f4a5a);--nv-muted:var(--ink-gray-5,#9aa4b2);",
+			"--nv-hover:var(--surface-gray-2,#2b3644);",
+			"--nv-shadow:0 18px 44px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.35)}",
+			"@media (prefers-color-scheme: dark){",
+			'html:not([data-theme="light"]):not([data-theme-mode="light"]) .nv-card{',
+			"--nv-bg:var(--surface-modal,#1f2937);--nv-fg:var(--ink-gray-9,#f3f4f6);",
+			"--nv-border:var(--outline-gray-2,#3f4a5a);--nv-muted:var(--ink-gray-5,#9aa4b2);",
+			"--nv-hover:var(--surface-gray-2,#2b3644)}}",
+			// The UA rule for [hidden] is display:none, but an author display:flex would win.
+			".nv-card [hidden]{display:none!important}",
+			".nv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 0}",
+			".nv-heading{display:flex;align-items:center;gap:8px;min-width:0}",
+			".nv-title{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-chip{font-size:10.5px;line-height:1;color:var(--nv-accent);",
+			"background:color-mix(in srgb,var(--nv-accent) 12%,transparent);",
+			"border-radius:999px;padding:4px 8px;white-space:nowrap}",
+			".nv-iconbtn{width:26px;height:26px;padding:0;border-radius:50%;",
+			"border:1px solid var(--nv-border);background:transparent;color:var(--nv-muted);",
+			"font:inherit;font-size:16px;line-height:1;display:inline-flex;align-items:center;",
+			"justify-content:center;cursor:pointer;flex:0 0 auto;",
+			"transition:background .14s,border-color .14s,color .14s}",
+			".nv-iconbtn:hover{background:var(--nv-hover);color:var(--nv-fg)}",
+			".nv-iconbtn:focus-visible{outline:2px solid var(--nv-accent);outline-offset:2px}",
+			".nv-body{padding:10px 14px 14px}",
+			".nv-caller{display:flex;align-items:flex-start;gap:10px;min-width:0}",
+			".nv-avatar{width:36px;height:36px;border-radius:50%;flex:0 0 auto;display:inline-flex;",
+			"align-items:center;justify-content:center;",
+			"background:color-mix(in srgb,var(--nv-accent) 12%,transparent);color:var(--nv-accent)}",
+			".nv-avatar svg{width:18px;height:18px}",
+			".nv-caller__text{min-width:0;flex:1 1 auto}",
+			".nv-name{font-size:16px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;",
+			"display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+			".nv-number{margin-top:1px;direction:ltr;unicode-bidi:isolate;",
+			"font-variant-numeric:tabular-nums;font-size:13px;color:var(--nv-muted);",
+			"letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-meta{margin-top:6px;font-size:11.5px;color:var(--nv-muted);min-height:1.2em;",
+			"white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-note{margin-top:4px;font-size:11.5px;color:var(--nv-muted);min-height:1.4em;line-height:1.4}",
+			".nv-actions{margin-top:12px;display:flex;gap:8px;align-items:center;min-height:40px}",
+			".nv-btn{min-height:38px;border-radius:10px;border:1px solid var(--nv-border);",
+			"background:var(--nv-bg);color:var(--nv-fg);font:inherit;font-size:13px;font-weight:550;",
+			"padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;",
+			"cursor:pointer;text-decoration:none;transition:background .14s,border-color .14s,filter .14s}",
+			".nv-btn svg{width:16px;height:16px;flex:0 0 auto}",
+			".nv-btn:hover{background:var(--nv-hover)}",
+			".nv-btn:focus-visible{outline:2px solid var(--nv-accent);outline-offset:2px}",
+			".nv-btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}",
+			".nv-btn--success{background:var(--nv-success);border-color:var(--nv-success);color:#fff}",
+			".nv-btn--success:hover{background:var(--nv-success);filter:brightness(.94)}",
+			".nv-btn--danger{background:var(--nv-danger);border-color:var(--nv-danger);color:#fff}",
+			".nv-btn--danger:hover{background:var(--nv-danger);filter:brightness(.94)}",
+			".nv-btn--quiet{background:transparent;color:var(--nv-muted)}",
+			".nv-btn--quiet:hover{background:var(--nv-hover);color:var(--nv-fg)}",
+			".nv-btn--grow{flex:1 1 0}",
+			// Same place as the IP-phone notice, above the floating dialer.
+			".navatel-overlay{position:fixed;inset-inline-end:16px;inset-block-end:84px;",
+			"z-index:2300;width:340px;max-width:calc(100vw - 24px)}",
+			".navatel-overlay__buttons{display:flex;gap:8px;flex:1 1 auto;min-width:0}",
+			".navatel-overlay__buttons .nv-btn{flex:1 1 0}",
+			".navatel-overlay__status{flex:0 0 auto;font-size:12px;color:var(--nv-muted);",
+			"font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:.5px}",
+			".navatel-overlay__recipient:empty,.navatel-overlay__note:empty{visibility:hidden}",
+			"@media (max-width:420px){.nv-card{inset-inline:12px;width:auto;max-width:none}}"
 		].join("");
 		document.head.appendChild(style);
+	}
+
+	function svgIcon(path) {
+		var svg = document.createElementNS(SVG_NS, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("fill", "none");
+		svg.setAttribute("aria-hidden", "true");
+		svg.setAttribute("focusable", "false");
+		var node = document.createElementNS(SVG_NS, "path");
+		node.setAttribute("d", path);
+		node.setAttribute("stroke", "currentColor");
+		node.setAttribute("stroke-width", "1.7");
+		node.setAttribute("stroke-linecap", "round");
+		node.setAttribute("stroke-linejoin", "round");
+		svg.appendChild(node);
+		return svg;
 	}
 
 	function renderOverlay(state) {
@@ -751,15 +863,18 @@
 		ui.recipient.textContent = text(caller.to, "") ? "به: " + text(caller.to, "") : "";
 		ui.title.textContent = state.phase === "incoming" ? "تماس ورودی" : "تماس";
 
+		ui.chip.hidden = false;
 		if (state.phase === "ended") {
-			ui.chip.hidden = false;
-			ui.chip.textContent = "تماس پایان یافت";
+			ui.chip.textContent = "پایان یافت";
 		} else if (state.phase === "active") {
-			ui.chip.hidden = !state.muted;
-			ui.chip.textContent = state.muted ? "بی‌صدا" : "";
+			ui.chip.textContent = state.muted ? "بی‌صدا" : "در حال گفت‌وگو";
 		} else {
-			ui.chip.hidden = true;
+			ui.chip.textContent = "تلفن مرورگری";
 		}
+
+		// Closing is only offered where it is safe: a call this document does not own, or
+		// a call that has already ended. An owned ringing call must be answered or rejected.
+		ui.close.hidden = !(state.phase === "ended" || !state.session_owned);
 
 		ui.note.textContent = overlayNote(state);
 		overlayButtons(ui, state);
@@ -785,36 +900,35 @@
 				spec.push({
 					id: "answer",
 					label: "پاسخ",
-					className: "navatel-overlay__btn--primary",
+					className: "nv-btn--success navatel-overlay__btn--primary",
+					icon: PHONE_PATH,
+					disabled: Boolean(state.rejecting),
 					handler: function () {
 						command("answer");
 					}
 				});
 				spec.push({
 					id: "reject",
-					label: "رد تماس",
-					className: "navatel-overlay__btn--danger",
+					label: state.rejecting ? "در حال رد تماس…" : "رد تماس",
+					className: "nv-btn--danger navatel-overlay__btn--danger",
+					icon: PHONE_OFF_PATH,
+					disabled: Boolean(state.rejecting),
 					handler: function () {
 						command("reject");
 					}
 				});
 			} else {
+				// The header × closes a popup this tab cannot act on; only the one real
+				// action remains in the row.
 				spec.push(openPhoneButton());
-				spec.push({
-					id: "dismiss-incoming",
-					label: "بستن",
-					className: "navatel-overlay__btn--quiet",
-					handler: function () {
-						dismissOverlay();
-					}
-				});
 			}
 		} else if (state.phase === "active") {
 			if (owned) {
 				spec.push({
 					id: "mute",
 					label: state.muted ? "باصدا" : "بی‌صدا",
-					className: "navatel-overlay__btn--quiet",
+					className: "nv-btn--quiet navatel-overlay__btn--quiet",
+					icon: MIC_PATH,
 					handler: function () {
 						command("toggle-mute");
 					}
@@ -822,7 +936,8 @@
 				spec.push({
 					id: "hangup",
 					label: "قطع تماس",
-					className: "navatel-overlay__btn--danger",
+					className: "nv-btn--danger navatel-overlay__btn--danger",
+					icon: PHONE_OFF_PATH,
 					handler: function () {
 						command("hangup");
 					}
@@ -831,16 +946,10 @@
 				spec.push(openPhoneButton());
 			}
 		} else {
-			spec.push({
-				id: "dismiss",
-				label: "بستن",
-				className: "navatel-overlay__btn--quiet",
-				handler: function () {
-					dismissOverlay();
-				}
-			});
+			// Ended: the header × is the only control needed.
 		}
 
+		ui.actions.hidden = spec.length === 0;
 		var signature = spec
 			.map(function (item) {
 				return item.id;
@@ -850,7 +959,7 @@
 			ui.buttons.textContent = "";
 			spec.forEach(function (item) {
 				ui.buttons.appendChild(
-					overlayButton(item.id, item.label, item.className, item.handler)
+					overlayButton(item.id, item.label, item.className, item.handler, item.icon)
 				);
 			});
 			ui.buttonIds = signature;
@@ -858,9 +967,15 @@
 		}
 		spec.forEach(function (item, index) {
 			var node = ui.buttons.children[index];
-			if (node && node.textContent !== item.label) {
-				node.textContent = item.label;
+			if (!node) {
+				return;
 			}
+			// The icon must survive a label change, so only the label node is rewritten.
+			var labelNode = node.__label || node;
+			if (labelNode.textContent !== item.label) {
+				labelNode.textContent = item.label;
+			}
+			node.disabled = Boolean(item.disabled);
 		});
 	}
 
@@ -901,7 +1016,8 @@
 		return {
 			id: "open-phone",
 			label: "باز کردن تلفن",
-			className: "navatel-overlay__btn--primary",
+			className: "nv-btn--quiet navatel-overlay__btn--primary",
+			icon: LINK_PATH,
 			handler: function () {
 				window.location.href = text(
 					phone.boot && phone.boot.standalone_route,
@@ -934,8 +1050,17 @@
 		return text(state.last_failure, "");
 	}
 
-	function overlayButton(id, label, extra, handler) {
-		var node = button(id, label, "navatel-overlay__btn " + extra);
+	function overlayButton(id, label, extra, handler, iconPath) {
+		var node = tag("button", "nv-btn navatel-overlay__btn " + extra);
+		node.type = "button";
+		node.id = id;
+		if (iconPath) {
+			node.appendChild(svgIcon(iconPath));
+		}
+		var labelNode = tag("span", "nv-btn__label");
+		labelNode.textContent = label;
+		node.appendChild(labelNode);
+		node.__label = labelNode;
 		node.addEventListener("click", handler);
 		return node;
 	}

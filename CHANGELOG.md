@@ -2,6 +2,34 @@
 
 All notable changes to `smartprocess_navatel`.
 
+## 1.1.3
+
+One visual language for both call surfaces. Behaviour, permissions and the realtime
+contract are unchanged.
+
+### Changed
+
+- The IP-phone notice and the WebRTC call overlay now share one card: the same design
+  tokens (Frappe `--surface-modal`, `--ink-*`, `--outline-*`, `--green-500`, `--red-500`),
+  the same header/chip/caller/note/action structure, and the same 14px radius, 1px border,
+  soft shadow and RTL layout. Both work in light and dark mode, including shells that only
+  set `data-theme="dark"` without the tokens.
+- Caller info is one block: a 36px handset badge, the name as the strongest line (clamped
+  to two lines), the number in LTR with tabular figures, and a separate muted line for
+  «به: …» / «تماس داخلی». Long names and international numbers no longer stretch the card.
+- The notice no longer carries a footer «بستن» button or a technical sentence mixed into
+  the recipient line. A 26px round «×» in the header closes it, and the note is one short
+  line. An empty action row is removed instead of reserving dead height.
+- The WebRTC overlay shows a small state chip («تلفن مرورگری» / «در حال گفت‌وگو» /
+  «بی‌صدا» / «پایان یافت»), colours «پاسخ» green and «رد تماس» red, gives each button an
+  icon and a 38px touch target, and keeps the duration in its own slot. «رد تماس» shows a
+  disabled loading state while the rejection is in flight.
+- Both cards sit 84px above the bottom edge, clear of the floating dialer launcher, and
+  span the safe width on mobile.
+- The close control is offered only where closing is safe: always for the informational
+  IP notice, and for the WebRTC overlay only when the call is mirrored in this tab or has
+  already ended.
+
 ## 1.1.2
 
 Fixes the realtime socket that blocked the incoming-call popup in both shells, and makes

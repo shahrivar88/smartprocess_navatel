@@ -151,6 +151,8 @@ function makeDocument(onScriptLoad) {
 		body,
 		documentElement,
 		createElement: (tag) => makeElement(tag),
+		// The popup draws its small handset icon as an SVG element.
+		createElementNS: (_namespace, tag) => makeElement(tag),
 		// The file looks for its own <script> and for a <meta> csrf token; in neither shell
 		// does it need one from here.
 		querySelector: () => null,
@@ -287,8 +289,10 @@ function makeBrowser({
 		// A fresh copy of the file, exactly as the browser would load it.
 		load: () => vm.runInContext(SOURCE, context, { filename: SOURCE_PATH }),
 		closeButton: () =>
-			(browser.noticeNode()?.query("button") || []).find((node) =>
-				node.textContent.includes("بستن")
+			(browser.noticeNode()?.query("button") || []).find(
+				(node) =>
+					node.textContent.includes("بستن") ||
+					String(node.getAttribute("aria-label") || "").includes("بستن")
 			),
 		// Deliver one real event to whatever the file subscribed to, whichever socket it
 		// ended up using: Frappe's own client in Desk, the site's client in the CRM shell.

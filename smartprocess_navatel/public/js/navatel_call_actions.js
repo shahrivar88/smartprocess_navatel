@@ -669,63 +669,184 @@
 		hangup: "تماس پایان یافت"
 	};
 
+	function ensureNoticeStyle() {
+		ensureStyle("navatel-notice-style", [
+			// Shared with the WebRTC overlay (navatel_softphone.js). Same id, so whichever
+			// surface loads first installs it once and both use identical tokens.
+			".nv-card{--nv-bg:var(--surface-modal,#fff);--nv-fg:var(--ink-gray-9,#1f2937);",
+			"--nv-muted:var(--ink-gray-5,#6b7280);--nv-subtle:var(--ink-gray-4,#9ca3af);",
+			"--nv-border:var(--outline-gray-2,#e3e8ef);--nv-hover:var(--surface-gray-2,#f4f6f8);",
+			"--nv-success:var(--green-500,#16a34a);--nv-danger:var(--red-500,#dc2626);",
+			"--nv-accent:var(--blue-500,#2490ef);",
+			"--nv-shadow:0 16px 40px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);",
+			"box-sizing:border-box;background:var(--nv-bg);color:var(--nv-fg);",
+			"border:1px solid var(--nv-border);border-radius:14px;box-shadow:var(--nv-shadow);",
+			"font-family:inherit;direction:rtl;text-align:right;overflow:hidden}",
+			// Dark mode: Frappe's own tokens win when they exist; the fallbacks make the card
+			// readable in a shell that only sets the attribute and no tokens.
+			'html[data-theme="dark"] .nv-card,html[data-theme-mode="dark"] .nv-card,html.dark .nv-card{',
+			"--nv-bg:var(--surface-modal,#1f2937);--nv-fg:var(--ink-gray-9,#f3f4f6);",
+			"--nv-border:var(--outline-gray-2,#3f4a5a);--nv-muted:var(--ink-gray-5,#9aa4b2);",
+			"--nv-hover:var(--surface-gray-2,#2b3644);",
+			"--nv-shadow:0 18px 44px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.35)}",
+			"@media (prefers-color-scheme: dark){",
+			'html:not([data-theme="light"]):not([data-theme-mode="light"]) .nv-card{',
+			"--nv-bg:var(--surface-modal,#1f2937);--nv-fg:var(--ink-gray-9,#f3f4f6);",
+			"--nv-border:var(--outline-gray-2,#3f4a5a);--nv-muted:var(--ink-gray-5,#9aa4b2);",
+			"--nv-hover:var(--surface-gray-2,#2b3644)}}",
+			// The UA rule for [hidden] is display:none, but an author display:flex would win.
+			".nv-card [hidden]{display:none!important}",
+			".nv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 0}",
+			".nv-heading{display:flex;align-items:center;gap:8px;min-width:0}",
+			".nv-title{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-chip{font-size:10.5px;line-height:1;color:var(--nv-accent);",
+			"background:color-mix(in srgb,var(--nv-accent) 12%,transparent);",
+			"border-radius:999px;padding:4px 8px;white-space:nowrap}",
+			".nv-iconbtn{width:26px;height:26px;padding:0;border-radius:50%;",
+			"border:1px solid var(--nv-border);background:transparent;color:var(--nv-muted);",
+			"font:inherit;font-size:16px;line-height:1;display:inline-flex;align-items:center;",
+			"justify-content:center;cursor:pointer;flex:0 0 auto;",
+			"transition:background .14s,border-color .14s,color .14s}",
+			".nv-iconbtn:hover{background:var(--nv-hover);color:var(--nv-fg)}",
+			".nv-iconbtn:focus-visible{outline:2px solid var(--nv-accent);outline-offset:2px}",
+			".nv-body{padding:10px 14px 14px}",
+			".nv-caller{display:flex;align-items:flex-start;gap:10px;min-width:0}",
+			".nv-avatar{width:36px;height:36px;border-radius:50%;flex:0 0 auto;display:inline-flex;",
+			"align-items:center;justify-content:center;",
+			"background:color-mix(in srgb,var(--nv-accent) 12%,transparent);color:var(--nv-accent)}",
+			".nv-avatar svg{width:18px;height:18px}",
+			".nv-caller__text{min-width:0;flex:1 1 auto}",
+			".nv-name{font-size:16px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;",
+			"display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+			".nv-number{margin-top:1px;direction:ltr;unicode-bidi:isolate;",
+			"font-variant-numeric:tabular-nums;font-size:13px;color:var(--nv-muted);",
+			"letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-meta{margin-top:6px;font-size:11.5px;color:var(--nv-muted);min-height:1.2em;",
+			"white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+			".nv-meta--warn{color:var(--nv-danger)}",
+			".nv-note{margin-top:4px;font-size:11.5px;color:var(--nv-muted);min-height:1.4em;line-height:1.4}",
+			".nv-actions{margin-top:12px;display:flex;gap:8px;align-items:center;min-height:40px}",
+			".nv-btn{min-height:38px;border-radius:10px;border:1px solid var(--nv-border);",
+			"background:var(--nv-bg);color:var(--nv-fg);font:inherit;font-size:13px;font-weight:550;",
+			"padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;",
+			"cursor:pointer;text-decoration:none;transition:background .14s,border-color .14s,filter .14s}",
+			".nv-btn svg{width:16px;height:16px;flex:0 0 auto}",
+			".nv-btn:hover{background:var(--nv-hover)}",
+			".nv-btn:focus-visible{outline:2px solid var(--nv-accent);outline-offset:2px}",
+			".nv-btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}",
+			".nv-btn--success{background:var(--nv-success);border-color:var(--nv-success);color:#fff}",
+			".nv-btn--success:hover{background:var(--nv-success);filter:brightness(.94)}",
+			".nv-btn--danger{background:var(--nv-danger);border-color:var(--nv-danger);color:#fff}",
+			".nv-btn--danger:hover{background:var(--nv-danger);filter:brightness(.94)}",
+			".nv-btn--quiet{background:transparent;color:var(--nv-muted)}",
+			".nv-btn--quiet:hover{background:var(--nv-hover);color:var(--nv-fg)}",
+			".nv-btn--grow{flex:1 1 0}",
+			// Sit above the floating dialer launcher (bottom 18 + 52 + 12) so the two
+			// surfaces never cover each other. Physical left, like the launcher.
+			".navatel-notice{position:fixed;inset-inline-end:16px;inset-block-end:84px;",
+			"z-index:2200;width:340px;max-width:calc(100vw - 24px)}",
+			"@media (max-width:420px){.nv-card{inset-inline:12px;width:auto;max-width:none}}"
+		]);
+	}
+
+	var SVG_NS = "http://www.w3.org/2000/svg";
+	var PHONE_PATH =
+		"M7.7 3.6 L9.4 7 A1.6 1.6 0 0 1 9.1 8.9 L7.7 10.2 " +
+		"A13.4 13.4 0 0 0 13.8 16.3 L15.1 14.9 A1.6 1.6 0 0 1 17 14.6 " +
+		"L20.4 16.3 A1.6 1.6 0 0 1 21.3 17.8 L21.3 20.1 A2 2 0 0 1 19.1 22.1 " +
+		"A17.6 17.6 0 0 1 3.5 5.8 A2 2 0 0 1 5.5 3.6 Z";
+
+	function svgIcon(path) {
+		var svg = document.createElementNS(SVG_NS, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("fill", "none");
+		svg.setAttribute("aria-hidden", "true");
+		svg.setAttribute("focusable", "false");
+		var node = document.createElementNS(SVG_NS, "path");
+		node.setAttribute("d", path);
+		node.setAttribute("stroke", "currentColor");
+		node.setAttribute("stroke-width", "1.7");
+		node.setAttribute("stroke-linecap", "round");
+		node.setAttribute("stroke-linejoin", "round");
+		svg.appendChild(node);
+		return svg;
+	}
+
+	function uiElement(name, className, content) {
+		var node = document.createElement(name);
+		if (className) {
+			node.className = className;
+		}
+		if (content !== undefined && content !== null) {
+			node.textContent = content;
+		}
+		return node;
+	}
+
 	function noticeNodes() {
 		if (notice) {
 			return notice;
 		}
-		ensureStyle("navatel-notice-style", [
-			".navatel-notice{position:fixed;inset-inline-end:16px;inset-block-end:16px;z-index:2200;",
-			"width:330px;background:#fff;border:1px solid #d1d8dd;border-radius:12px;",
-			"box-shadow:0 12px 32px rgba(0,0,0,.16);padding:14px 16px;font-family:inherit;",
-			"direction:rtl;text-align:right}",
-			".navatel-notice__head{display:flex;justify-content:space-between;gap:8px;align-items:center}",
-			".navatel-notice__title{font-weight:600;font-size:14px}",
-			".navatel-notice__mode{font-size:11px;color:#6b7280}",
-			".navatel-notice__caller{margin-top:8px;font-size:15px;font-weight:600}",
-			".navatel-notice__number{margin-top:2px;font-size:13px;color:#4b5563;direction:ltr;text-align:right}",
-			".navatel-notice__note{margin-top:6px;font-size:12px;color:#6b7280;min-height:1em}",
-			".navatel-notice__actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}",
-			".navatel-notice__btn{cursor:pointer;border:1px solid #d1d8dd;background:#f8f9fa;",
-			"border-radius:6px;padding:6px 12px;font-size:13px;font-family:inherit;text-decoration:none;",
-			"color:#1f2937;display:inline-block}",
-			".navatel-notice__btn--primary{background:#2490ef;border-color:#2490ef;color:#fff}"
-		]);
+		ensureNoticeStyle();
 
-		var root = document.createElement("div");
-		root.className = "navatel-notice";
+		var root = uiElement("div", "nv-card navatel-notice");
 		root.id = "navatel-phone-notice";
 		root.setAttribute("role", "status");
 		root.setAttribute("aria-live", "polite");
+		root.setAttribute("dir", "rtl");
 		root.hidden = true;
 
-		var head = document.createElement("div");
-		head.className = "navatel-notice__head";
-		var title = document.createElement("span");
-		title.className = "navatel-notice__title";
-		title.textContent = "تماس ورودی";
-		var mode = document.createElement("span");
-		mode.className = "navatel-notice__mode";
-		mode.textContent = "تلفن IP";
-		head.appendChild(title);
-		head.appendChild(mode);
+		var head = uiElement("div", "nv-head navatel-notice__head");
+		var heading = uiElement("div", "nv-heading");
+		var title = uiElement("span", "nv-title navatel-notice__title", "تماس ورودی");
+		var mode = uiElement("span", "nv-chip navatel-notice__mode", "تلفن IP");
+		heading.appendChild(title);
+		heading.appendChild(mode);
 
-		var caller = document.createElement("div");
-		caller.className = "navatel-notice__caller";
-		var number = document.createElement("div");
-		number.className = "navatel-notice__number";
-		var note = document.createElement("div");
-		note.className = "navatel-notice__note";
-		var actions = document.createElement("div");
-		actions.className = "navatel-notice__actions";
+		var close = uiElement("button", "nv-iconbtn navatel-notice__close", "×");
+		close.type = "button";
+		close.setAttribute("aria-label", "بستن اعلان تماس");
+		close.title = "بستن";
+		close.addEventListener("click", dismissNotice);
+		head.appendChild(heading);
+		head.appendChild(close);
 
+		var body = uiElement("div", "nv-body");
+		var callerRow = uiElement("div", "nv-caller");
+		var avatar = uiElement("span", "nv-avatar");
+		avatar.appendChild(svgIcon(PHONE_PATH));
+		var callerText = uiElement("div", "nv-caller__text");
+		var caller = uiElement("div", "nv-name navatel-notice__caller");
+		var number = uiElement("div", "nv-number navatel-notice__number");
+		callerText.appendChild(caller);
+		callerText.appendChild(number);
+		callerRow.appendChild(avatar);
+		callerRow.appendChild(callerText);
+
+		var meta = uiElement("div", "nv-meta navatel-notice__meta");
+		var note = uiElement("div", "nv-note navatel-notice__note");
+		var actions = uiElement("div", "nv-actions navatel-notice__actions");
+
+		body.appendChild(callerRow);
+		body.appendChild(meta);
+		body.appendChild(note);
+		body.appendChild(actions);
 		root.appendChild(head);
-		root.appendChild(caller);
-		root.appendChild(number);
-		root.appendChild(note);
-		root.appendChild(actions);
+		root.appendChild(body);
 		document.body.appendChild(root);
 
-		notice = { root: root, title: title, mode: mode, caller: caller, number: number, note: note, actions: actions, closeTimer: null };
+		notice = {
+			root: root,
+			title: title,
+			mode: mode,
+			close: close,
+			caller: caller,
+			number: number,
+			meta: meta,
+			note: note,
+			actions: actions,
+			closeTimer: null
+		};
 		return notice;
 	}
 
@@ -740,12 +861,11 @@
 		notice.root.hidden = true;
 	}
 
-	function noticeButton(label, className, handler) {
-		var node = document.createElement("button");
-		node.type = "button";
-		node.className = "navatel-notice__btn " + className;
-		node.textContent = label;
-		node.addEventListener("click", handler);
+	function noticeLink(url, label) {
+		var node = uiElement("a", "nv-btn nv-btn--quiet nv-btn--grow navatel-notice__btn");
+		node.href = url;
+		node.appendChild(svgIcon(PHONE_PATH));
+		node.appendChild(uiElement("span", "nv-btn__label", label));
 		return node;
 	}
 
@@ -754,41 +874,44 @@
 		var kind = text(data.event_type, "ringing").toLowerCase();
 		ui.root.hidden = false;
 		ui.title.textContent = NOTICE_TITLES[kind] || "تماس ورودی";
+		ui.mode.textContent = kind === "hangup" ? "پایان یافت" : "تلفن IP";
 
 		var label = text(data.party_label, text(data.party_name, ""));
 		ui.caller.textContent = label || "شماره ناشناس";
 		var shown = text(data.party_number, "");
 		ui.number.textContent = labelHoldsNumber(label, shown) ? "" : shown;
 
-		var notes = [];
+		// One short meta line: who the call reached, or that it is internal. The technical
+		// sentence lives in its own line below and is never mixed into this one.
+		var meta = [];
 		if (text(data.internal_label, "")) {
-			// The same word the WebRTC popup uses for the colleague the call reached.
-			notes.push("به: " + text(data.internal_label, ""));
+			meta.push("به: " + text(data.internal_label, ""));
 		}
 		if (data.party_internal) {
-			notes.push("تماس داخلی");
+			meta.push("تماس داخلی");
 		}
 		if (data.party_ambiguous) {
-			notes.push("چند مخاطب با این شماره ثبت شده است");
+			meta.push("چند مخاطب با این شماره ثبت شده است");
 		}
-		notes.push("کنترل تماس روی تلفن IP انجام می‌شود");
-		ui.note.textContent = notes.join(" — ");
+		ui.meta.textContent = meta.join(" · ");
+		ui.meta.className =
+			"nv-meta navatel-notice__meta" + (data.party_ambiguous ? " nv-meta--warn" : "");
+
+		ui.note.textContent = kind === "hangup" ? "" : "کنترل تماس روی تلفن IP انجام می‌شود";
 
 		ui.actions.textContent = "";
 		var url = recordUrl(data.reference_doctype, data.reference_docname);
 		if (url) {
-			var open = document.createElement("a");
-			open.className = "navatel-notice__btn navatel-notice__btn--primary";
-			open.href = url;
 			var isCrm = Object.prototype.hasOwnProperty.call(CRM_ROUTES, text(data.reference_doctype, ""));
-			open.textContent = isCrm ? "مشاهدهٔ مخاطب" : "مشاهدهٔ طرف حساب";
-			ui.actions.appendChild(open);
+			ui.actions.appendChild(
+				noticeLink(url, isCrm ? "مشاهدهٔ مخاطب" : "مشاهدهٔ طرف حساب")
+			);
+			ui.actions.hidden = false;
+		} else {
+			// No action row at all: an empty row is dead height, and the close control is
+			// already in the header.
+			ui.actions.hidden = true;
 		}
-		ui.actions.appendChild(
-			noticeButton("بستن", "", function () {
-				dismissNotice();
-			})
-		);
 	}
 
 	function onNotice(data) {

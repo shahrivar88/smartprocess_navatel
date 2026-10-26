@@ -67,6 +67,49 @@ after a test call. A `GET /api/method/ping` 200 does not prove the webhook.
 Route the public host to the Frappe frontend. Preserve `POST` and the `ApiKey` header.
 Set `X-Frappe-Site-Name` to the site that has this app installed.
 
+## Realtime (socket.io) behind a reverse proxy
+
+The popup and every live call event travel over socket.io. Two independent settings must be
+right, or the browser connects and the server refuses it.
+
+1. **`/socket.io` must send a matching `Host` and `Origin`.** Frappe's realtime server
+   compares their hostnames (`realtime/middlewares/authenticate.js`). The frontend template
+   therefore derives `Origin` from the request host:
+
+   ```nginx
+   proxy_set_header Host $host;
+   proxy_set_header Origin $proxy_x_forwarded_proto://$host;
+   proxy_set_header X-Frappe-Site-Name erp.local;
+   ```
+
+   Hard-coding the site name (for example `//erp.local`) makes `Origin` differ from the
+   public `Host` and produces `connect_error: Invalid origin`.
+
+2. **Realtime authentication must be able to call the app server.** When both keys exist,
+   `realtime/utils.js` uses them instead of the request `Origin`:
+
+   ```bash
+   bench set-config -g webserver_host backend
+   bench set-config -g webserver_port 8000
+   ```
+
+   Set **both**. With only one key, `get_url()` silently falls back to the public origin,
+   which a container may not reach. Requests keep `X-Frappe-Site-Name`, so the site is still
+   resolved correctly.
+
+Verification:
+
+```bash
+# Origin visible to the browser must be the public origin, not the site name
+curl -sD- -o /dev/null -H 'Origin: https://<public-host>' \
+  https://<public-host>/socket.io/?EIO=4\&transport=polling | grep -i allow-origin
+
+# The socket namespace must answer with 40 (connected), not 44 (error)
+```
+
+Restart `frontend` after changing the template and `websocket` after changing the two keys.
+Neither change touches the database.
+
 ## User mapping
 
 Create one `Navatel User Mapping` per employee: extension, optional SIP username,

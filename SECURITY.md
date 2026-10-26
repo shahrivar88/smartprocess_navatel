@@ -54,8 +54,22 @@ keys, SIP passwords, phone numbers or customer records.
 - Run the app's diagnostic buttons after any credential change.
 - Keep the host, not the app, responsible for the proxy, TLS and `/socket.io` routing.
 
+
+## Static analysis snapshot (1.1.3 readiness)
+
+| Tool | Result |
+| --- | --- |
+| Ruff | Clean. |
+| Bandit | 3 Low: one hardcoded-string false positive (`sip_password_missing` status key) and two `try/except/pass` blocks that intentionally keep a logging or cache failure from breaking a call. No Medium or High. |
+| Semgrep (`frappe/semgrep-rules`) | 0 errors, 28 warnings. The reviewed classes are: site-wide empty settings wake-up (intentional, carries no data), `set_user("Administrator")` around the authenticated webhook write (restored in `finally`), explicit commits required by the short-circuit response, the documented `override_doctype_class` for `CRM Call Log`, and missing translation wrappers. |
+| Gitleaks | No leaks in the working tree or the imported history. |
+| Python test suite | **Not run**: it needs a disposable site and no such site exists in the release environment. |
+
+The `receive()` whitelisted method is a backward-compatibility entry point for older
+setups. It is guest-accessible by design, protected by the same webhook key, POST-only and
+size-limited. New installations use the `before_request` endpoints.
+
 ## Known gaps in this release
 
-No live penetration test was performed. The Python test suite was not run in the release
-environment because no disposable site was available. A real WebRTC call has not been
-accepted yet. See `docs/compatibility.md`.
+No live penetration test was performed. A real WebRTC call has not been accepted yet. See
+`docs/compatibility.md`.

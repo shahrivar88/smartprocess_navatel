@@ -34,7 +34,8 @@ smartprocess_navatel/
 ### JavaScript (no Frappe required)
 
 ```bash
-export NODE_PATH="$HOME/smartprocess-dev/.js-tools/node_modules"   # Playwright host
+npm install --no-save playwright
+npx playwright install chromium
 node smartprocess_navatel/tests/js/notice_lifecycle.mjs
 node smartprocess_navatel/tests/js/scope_checkboxes.mjs
 node smartprocess_navatel/tests/js/dialer_layout.mjs
@@ -88,6 +89,24 @@ Do not call a release public until every item is done:
 - [ ] CI is green on the release branch.
 - [ ] A clean image (if one is published) contains no private documentation.
 - [ ] Tag created locally; publishing is a separate, explicit decision.
+
+## License decision (open)
+
+`app_license` is `UNLICENSED` and no `LICENSE` file is included. Do not choose a license
+without the owner and legal review. The dependency licenses constrain the options:
+
+| Dependency | License |
+| --- | --- |
+| Frappe Framework | MIT |
+| ERPNext | GPL-3.0 |
+| Frappe CRM | AGPL-3.0 |
+| JsSIP (vendored) | MIT |
+| Navatel API | Vendor terms, not code distributed here |
+
+This app imports CRM modules and subclasses `CRM Call Log` from an AGPL-3.0 application,
+and runs on ERPNext (GPL-3.0). A permissive MIT release is therefore a legal question, not
+a formatting choice. The conservative options are GPL-3.0 (compatible with ERPNext) or
+AGPL-3.0 (matches CRM). Record the decision together with the contributor terms.
 
 ## Current blockers
 

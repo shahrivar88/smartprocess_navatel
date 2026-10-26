@@ -5,7 +5,7 @@
 // public entry point, ``window.NavatelPhoneNotice``, with a stub-free environment: the
 // settings request fails and the documented default scope is used.
 //
-//   NODE_PATH="$HOME/smartprocess-dev/.js-tools/node_modules" \
+//   NODE_PATH="$PWD/node_modules" \
 //   node smartprocess_navatel/tests/js/notice_layout.mjs [path-to-another-copy]
 
 import assert from "node:assert/strict";

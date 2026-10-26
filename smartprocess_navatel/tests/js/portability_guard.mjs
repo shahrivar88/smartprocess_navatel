@@ -22,6 +22,7 @@ const FORBIDDEN = [
 	[/frappe_docker/i, "private Docker layout"],
 	[/smartprocess-erpnext/i, "private Compose project"],
 	[/smartprocess-pre/i, "private Linux user"],
+	[/smartprocess-dev/i, "private workspace name"],
 	[/\/home\/smartprocess/i, "private host path"],
 	[/@gmail\.com/i, "real personal email"],
 	[/shahrivar88|babak\.azizi/i, "real account name"],

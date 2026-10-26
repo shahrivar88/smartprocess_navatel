@@ -6,7 +6,7 @@
 // shared design tokens (colour, height, RTL, dark mode, mobile). Functional behaviour of
 // answer/reject is covered by the live popup check, not here.
 //
-//   NODE_PATH="$HOME/smartprocess-dev/.js-tools/node_modules" \
+//   NODE_PATH="$PWD/node_modules" \
 //   node smartprocess_navatel/tests/js/overlay_layout.mjs [out-dir]
 
 import assert from "node:assert/strict";

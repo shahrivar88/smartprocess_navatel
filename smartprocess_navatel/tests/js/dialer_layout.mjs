@@ -11,7 +11,7 @@
 // The file is loaded unmodified into a blank RTL page with a stub ``NavatelCall``; the
 // panel's own CSS is what is measured. No site, no login and no Docker are involved.
 //
-//   NODE_PATH="$HOME/smartprocess-dev/.js-tools/node_modules" \
+//   NODE_PATH="$PWD/node_modules" \
 //   node smartprocess_navatel/tests/js/dialer_layout.mjs [path-to-another-copy]
 
 import assert from "node:assert/strict";

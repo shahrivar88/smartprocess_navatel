@@ -26,7 +26,7 @@ code until the license decision and contributor terms are recorded in
 ruff check .
 python -m compileall -q smartprocess_navatel
 
-NODE_PATH="$HOME/smartprocess-dev/.js-tools/node_modules" \
+NODE_PATH="$PWD/node_modules" \
   node smartprocess_navatel/tests/js/notice_lifecycle.mjs
 node smartprocess_navatel/tests/js/notice_layout.mjs
 node smartprocess_navatel/tests/js/dialer_layout.mjs

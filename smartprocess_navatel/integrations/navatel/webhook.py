@@ -28,8 +28,10 @@ import frappe
 from frappe import _
 from frappe.exceptions import QueryDeadlockError, QueryTimeoutError
 
+from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.crm_sink import upsert_call_log
 from smartprocess_navatel.integrations.navatel.events import crm_direction, event_from_payload
+from smartprocess_navatel.integrations.navatel.mapping import DEVICE_BROWSER, device_mode_for_user
 from smartprocess_navatel.integrations.navatel.normalization import normalize_phone
 from smartprocess_navatel.integrations.navatel.notify import resolve_target
 from smartprocess_navatel.integrations.navatel.states import CONNECTED
@@ -145,6 +147,28 @@ class _BadPayload(frappe.ValidationError):
     pass
 
 
+def _refine_direction(event) -> str | None:
+    """Correct the one direction the provider reports from the wrong side.
+
+    A browser (WebRTC) call leaves the employee's SIP account and enters Navatel, so the
+    provider labels it ``callType: in``. In CRM that call is outgoing: the employee made
+    it. The mapping decides — a source that belongs to a WebRTC user, with a destination
+    that belongs to nobody, is an outgoing call. Every other shape keeps the provider's
+    own direction, and an internal leg between two mapped users is never rewritten.
+    """
+    if crm_direction(event.direction) != "Incoming":
+        return event.direction
+    if not event.source or not event.destination:
+        return event.direction
+    try:
+        source_user = phonebook.user_of_identity(event.source)
+        if not source_user or phonebook.user_of_identity(event.destination):
+            return event.direction
+        return "outgoing" if device_mode_for_user(source_user) == DEVICE_BROWSER else event.direction
+    except Exception:
+        return event.direction
+
+
 def apply_webhook_body(raw: bytes, endpoint: str = ENDPOINT_CALL) -> dict:
     """Idempotent ingestion with a bounded, transient-only retry."""
     return _with_deadlock_retry(_apply_body, raw, endpoint)
@@ -158,6 +182,7 @@ def _apply_body(raw: bytes, endpoint: str) -> dict:
 
     payload = _parse_json(raw)
     event = event_from_payload(payload)
+    event.direction = _refine_direction(event)
     # An Answer callback may carry only ``linkedId``; reuse the provider call id an
     # earlier event already stored so the same CRM Call Log is updated, not recreated.
     event.provider_call_id = _resolve_provider_call_id(event)

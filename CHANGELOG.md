@@ -2,6 +2,17 @@
 
 All notable changes to `smartprocess_navatel`.
 
+## 1.1.5
+
+### Fixed
+
+- A browser-originated (WebRTC) outgoing call was stored as `Incoming` because Navatel
+  labels the leg entering the PBX `callType: in`. The direction is now corrected only
+  when the source belongs to a WebRTC-mapped user and the destination belongs to no
+  mapped user; every other direction, including internal legs, keeps the provider value.
+- Routing now resolves the employee on the correct side for an outgoing call (source)
+  instead of the destination, so the Call Log has an owner and the correct party fields.
+
 ## 1.1.4
 
 ### Fixed

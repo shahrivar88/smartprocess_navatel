@@ -118,6 +118,8 @@
 	var lookupTimer = null;
 	var lingerTimer = null;
 	var tickerTimer = null;
+	// A dial request is in flight: the call button must not be pressed twice.
+	var dialing = false;
 	var unsubscribeState = null;
 	var unsubscribeIp = null;
 	var requestSeq = 0;
@@ -729,6 +731,10 @@
 	// ---------------------------------------------------------------- the call
 
 	function place() {
+		if (dialing) {
+			// The server or the browser phone is still answering the first press.
+			return;
+		}
 		if (softphoneCall || ipCall) {
 			showStatus("یک تماس در جریان است.", "bad");
 			return;
@@ -746,9 +752,16 @@
 		// The engine answers with the server's own decision, so the panel reports it. Its
 		// own messages are captured into the panel instead of a second toast: one call,
 		// one place to read about it.
+		dialing = true;
+		if (ui) {
+			ui.callButton.disabled = true;
+		}
+		showStatus("در حال اتصال…", "");
 		call.dial({ phone: destination }, { toast: statusToast() }).then(function (answer) {
+			dialing = false;
 			if (!answer) {
 				// The failure reason was already written into the panel by the engine.
+				setCallButtons(Boolean(ipCall));
 				return;
 			}
 			if (answer.mode === "webrtc") {
@@ -770,7 +783,12 @@
 				renderActiveCall();
 				return;
 			}
+			setCallButtons(false);
 			showStatus(text(answer.message, "تماس آغاز نشد."), "bad");
+		}, function (error) {
+			dialing = false;
+			setCallButtons(Boolean(ipCall));
+			showStatus("تماس آغاز نشد: " + text(error && error.message, "خطای نامشخص"), "bad");
 		});
 	}
 
@@ -909,7 +927,13 @@
 				softphoneCall = { label: BROWSER_TALKING, started_at: 0 };
 			}
 			softphoneCall.started_at = state.started_at || 0;
-			softphoneCall.pending = DIALING_BROWSER;
+			softphoneCall.pending =
+				state.outgoing_state === "ringing"
+					? "در حال زنگ خوردن…"
+					: state.outgoing_state === "calling"
+						? "در حال شماره‌گیری…"
+						: DIALING_BROWSER;
+			dialing = false;
 			setCallButtons(true);
 			renderActiveCall();
 			return;
@@ -920,6 +944,7 @@
 			}
 			var failed = text(state.last_failure, "");
 			softphoneCall = null;
+			dialing = false;
 			clearTicker();
 			setCallButtons(Boolean(ipCall));
 			showStatus(failed ? "تماس برقرار نشد: " + failed : "تماس پایان یافت.", failed ? "bad" : "");

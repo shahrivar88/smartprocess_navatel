@@ -42,6 +42,9 @@
 	var CHANNEL_NAME = "navatel-browser-phone";
 	var ROLE_LOCK = "navatel-browser-phone-primary";
 	var AUDIO_ONLY = { audio: true, video: false };
+	// A click that arrives while the registration is still in flight waits for it instead
+	// of sending an INVITE the provider can only reject.
+	var REGISTRATION_WAIT_MS = 6000;
 	var DTMF_TONES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 	var ENDED_VISIBLE_MS = 6000;
 	var ELECTION_MS = 700;
@@ -125,6 +128,8 @@
 		session: null,
 		sessionId: 0,
 		phase: "idle",
+		// Outgoing progress: "calling" -> "ringing" -> "connected". Empty when idle.
+		outgoingState: "",
 		lifecycle: "connecting",
 		registration: "",
 		reason: "",
@@ -174,6 +179,7 @@
 			registration_label: labelFor(phone.registration),
 			reason: phone.reason,
 			phase: phone.phase,
+			outgoing_state: phone.outgoingState,
 			session_id: phone.sessionId,
 			// Does *this* document hold the SIP session? A mirrored popup must not offer
 			// controls it cannot perform.
@@ -867,7 +873,13 @@
 		if (state.phase === "ended") {
 			ui.chip.textContent = "پایان یافت";
 		} else if (state.phase === "active") {
-			ui.chip.textContent = state.muted ? "بی‌صدا" : "در حال گفت‌وگو";
+			if (state.outgoing_state === "calling") {
+				ui.chip.textContent = "در حال شماره‌گیری";
+			} else if (state.outgoing_state === "ringing") {
+				ui.chip.textContent = "در حال زنگ خوردن";
+			} else {
+				ui.chip.textContent = state.muted ? "بی‌صدا" : "در حال گفت‌وگو";
+			}
 		} else {
 			ui.chip.textContent = "تلفن مرورگری";
 		}
@@ -924,6 +936,18 @@
 			}
 		} else if (state.phase === "active") {
 			if (owned) {
+				if (state.outgoing_state !== "connected" && state.outgoing_state) {
+					spec.push({
+						id: "hangup",
+						label: "قطع تماس",
+						className: "nv-btn--danger navatel-overlay__btn--danger",
+						icon: PHONE_OFF_PATH,
+						handler: function () {
+							command("hangup");
+						}
+					});
+					return finishButtons(ui, spec);
+				}
 				spec.push({
 					id: "mute",
 					label: state.muted ? "باصدا" : "بی‌صدا",
@@ -949,6 +973,10 @@
 			// Ended: the header × is the only control needed.
 		}
 
+		return finishButtons(ui, spec);
+	}
+
+	function finishButtons(ui, spec) {
 		ui.actions.hidden = spec.length === 0;
 		var signature = spec
 			.map(function (item) {
@@ -1180,6 +1208,7 @@
 		broadcast({
 			t: "call",
 			phase: phone.phase,
+			outgoing_state: phone.outgoingState,
 			session_id: phone.sessionId,
 			caller: phone.caller,
 			started_at: phone.startedAt,
@@ -1620,9 +1649,18 @@
 			setFailure("دسترسی به میکروفون داده نشد", "media");
 			publish();
 		});
+		session.on("progress", function () {
+			if (phone.session !== session) {
+				return;
+			}
+			phone.outgoingState = "ringing";
+			publish();
+			publishCall("");
+		});
 		session.on("confirmed", function () {
 			phone.micUsed = true;
 			phone.phase = "active";
+			phone.outgoingState = "connected";
 			phone.startedAt = Date.now();
 			setFailure("", "");
 			publish();
@@ -1678,6 +1716,7 @@
 		phone.muted = false;
 		phone.micUsed = false;
 		phone.audioBlocked = false;
+		phone.outgoingState = "";
 		if (phone.audio) {
 			phone.audio.srcObject = null;
 		}
@@ -1983,11 +2022,39 @@
 		}
 	}
 
+	// The call button may be pressed before the SIP registration has finished. Waiting a
+	// few seconds is the honest behaviour; sending an INVITE first would only earn a
+	// rejection the operator cannot act on.
+	function whenRegistered() {
+		if (phone.registration === "registered") {
+			return Promise.resolve();
+		}
+		if (phone.registration !== "registering" && phone.registration !== "ready") {
+			return Promise.reject(
+				new Error("تلفن مرورگری ثبت نشده است؛ «تنظیمات تلفن من» را بررسی کنید.")
+			);
+		}
+		return new Promise(function (resolve, reject) {
+			var started = Date.now();
+			var timer = window.setInterval(function () {
+				if (phone.registration === "registered") {
+					window.clearInterval(timer);
+					resolve();
+					return;
+				}
+				if (Date.now() - started > REGISTRATION_WAIT_MS) {
+					window.clearInterval(timer);
+					reject(new Error("ثبت تلفن مرورگری کامل نشد؛ چند لحظه بعد دوباره تلاش کنید."));
+				}
+			}, 200);
+		});
+	}
+
 	function dial(number) {
 		// The destination is shaped by the server with the shared dial format, so no
 		// Iran-specific rule is hardcoded here and the SIP URI matches Click-to-Dial.
-		return apiGet(METHODS + ".get_dial_target", { number: number || "" })
-			.then(function (target) {
+		return whenRegistered().then(function () {
+			return apiGet(METHODS + ".get_dial_target", { number: number || "" }).then(function (target) {
 				if (!target || !target.sip_uri) {
 					throw new Error("شمارهٔ مقصد قابل تشخیص نبود.");
 				}
@@ -2003,6 +2070,7 @@
 				var session = phone.ua.call(target.sip_uri, { mediaConstraints: AUDIO_ONLY });
 				phone.sessionId += 1;
 				phone.phase = "active";
+				phone.outgoingState = "calling";
 				phone.startedAt = 0;
 				phone.caller = {
 					number: text(target.dial_target, ""),
@@ -2016,6 +2084,7 @@
 				publishCall("");
 				return target;
 			});
+		});
 	}
 
 	// ---------------------------------------------------------- notifications

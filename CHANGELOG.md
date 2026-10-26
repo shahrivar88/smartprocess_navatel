@@ -2,9 +2,33 @@
 
 All notable changes to `smartprocess_navatel`.
 
-## Unreleased — open-source readiness
+## 1.1.4
 
-No runtime behaviour changed in this section.
+### Fixed
+
+- **WebRTC outgoing calls.** The dialer now waits for the SIP registration before it
+  sends an INVITE, disables the call button while the request is in flight, and reports
+  `calling → ringing → connected` instead of showing an in-call card from the first
+  moment. While the call is still ringing, the overlay offers only «قطع تماس»; mute and
+  the duration appear once the call is confirmed. A second click cannot start a parallel
+  call.
+
+### Changed
+
+- The open-source readiness sanitization is included in the runtime source: private
+  handoff/checklist/review documents are no longer packaged, the metadata reports
+  `UNLICENSED`, and no internal email or workspace path remains. No behaviour changes.
+
+### Verified
+
+- SIP REGISTER completes (`200 OK` after the digest challenge).
+- An internal WebRTC INVITE reaches `180 Ringing`; the call is cancelled from the browser
+  and the session is released.
+- A call to an external number was attempted with explicit permission and returned
+  `408 Request Timeout` from the provider; the browser path was not at fault. Bidirectional
+  audio is therefore **not live verified**.
+
+## Open-source readiness (included in 1.1.4)
 
 ### Added
 

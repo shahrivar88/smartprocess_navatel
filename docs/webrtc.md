@@ -65,7 +65,8 @@ requested when a call is answered, not on page load.
 ## Verification status
 
 The IP-phone path and the popup are verified end to end on a private staging stack,
-including real inbound calls. The **WebRTC answer/reject path has not been exercised with
-a real SIP call in version 1.1.3**; its markup, styling and command handlers are covered by
-code review and browser layout tests only. Treat a real WebRTC call as the final acceptance
-step for a new installation.
+including real inbound calls. Version 1.1.4 verifies REGISTER and an outgoing INVITE to an internal extension
+(`180 Ringing`), including cancel and session release. A call to an external number
+returned `408 Request Timeout` from the provider in the test environment. An **answered**
+WebRTC call with bidirectional audio remains the final acceptance step for a new
+installation.

@@ -1,0 +1,824 @@
+{
+  "schema_version": 1,
+  "module": "smartprocess_navatel",
+  "repo": "shahrivar88/smartprocess_navatel",
+  "repo_url": "https://github.com/shahrivar88/smartprocess_navatel",
+  "default_branch": "main",
+  "release_tag": "v1.1.5",
+  "version": "1.1.5",
+  "commit": "24c7d24575a846f8253ba73128edcbb1e064373c",
+  "local_verification": {
+    "status": "passed",
+    "source": "Local",
+    "verified_at": "2026-12-18T02:35:00Z",
+    "clean_source": true,
+    "method": "verified release tag tree; normalized text EOL and byte-exact binaries"
+  },
+  "file_count": 134,
+  "files": {
+    ".editorconfig": {
+      "sha256": "166781bbf1b00bc87bcd6ceff068fcb83a97a1e98e3ec84dc5db311c676f6cb2",
+      "size": 406,
+      "binary": false,
+      "executable": false
+    },
+    ".eslintrc": {
+      "sha256": "fa60427672fcdad2353457550781dc1390d1a30a227096f77128d9334527269c",
+      "size": 2515,
+      "binary": false,
+      "executable": false
+    },
+    ".github/ISSUE_TEMPLATE/bug_report.yml": {
+      "sha256": "78596db8a71687a6851f16d662feeb603ab12639ef6953fbb125cb7bb93e8869",
+      "size": 1849,
+      "binary": false,
+      "executable": false
+    },
+    ".github/ISSUE_TEMPLATE/feature_request.yml": {
+      "sha256": "05de21cf6295cf15cc97106ae76bf3da8495ac89903990454111ec6312457926",
+      "size": 1214,
+      "binary": false,
+      "executable": false
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "sha256": "9eb25113f553049aaabd9826a0e7fe33693eca497ac2f32ef02c8e54f4387185",
+      "size": 923,
+      "binary": false,
+      "executable": false
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "f76e7091310dc15990957a602786fa72449b9b464897f17e3a6d141fec8253bf",
+      "size": 1356,
+      "binary": false,
+      "executable": false
+    },
+    ".github/workflows/release-gate.yml": {
+      "sha256": "7bff0d2e84ebec5b8facfa33e9feda1a71848a73d90cf4dbb43b16af853a87af",
+      "size": 12117,
+      "binary": false,
+      "executable": false
+    },
+    ".gitignore": {
+      "sha256": "67cbf3784c33f648f00161ccb97974902530ec851f12b46395e1062a2bd46c53",
+      "size": 798,
+      "binary": false,
+      "executable": false
+    },
+    ".pre-commit-config.yaml": {
+      "sha256": "c8bdff8ffc860364246a7fa03e8fc7ee7e20fa2fc6b5dd162799dc5f2bd9f098",
+      "size": 1840,
+      "binary": false,
+      "executable": false
+    },
+    "AGENTS.md": {
+      "sha256": "1020939ca303326a8f021f5bf67f28f0726301513372da5ea26bea0748b4e6d7",
+      "size": 4440,
+      "binary": false,
+      "executable": false
+    },
+    "CHANGELOG.md": {
+      "sha256": "7d4e74bde1d10f1fbec57be2fca3655f1d555784d3a57f594ea2cbdcf0d68f3a",
+      "size": 17800,
+      "binary": false,
+      "executable": false
+    },
+    "CODE_OF_CONDUCT.md": {
+      "sha256": "1a73d103a278970d30ee21ac273103b2de9fedf5fa7702fbe817c65502db55db",
+      "size": 1636,
+      "binary": false,
+      "executable": false
+    },
+    "CONTRIBUTING.md": {
+      "sha256": "dcdfc69a69346e8e7557db980a20afd47f5be9d461f4d30496dbd3dc15d2c73b",
+      "size": 2012,
+      "binary": false,
+      "executable": false
+    },
+    "README.fa.md": {
+      "sha256": "bce6df3c181bb58ae11aba1465cb1baf92ee309a0af69c6b2d743a04183f5aa7",
+      "size": 5456,
+      "binary": false,
+      "executable": false
+    },
+    "README.md": {
+      "sha256": "d2534354803f47ba8347ec157192ad7be253ce5763697028991faaf2364d331c",
+      "size": 43752,
+      "binary": false,
+      "executable": false
+    },
+    "SECURITY.md": {
+      "sha256": "3f4d50ba63b417909b032a7329e7fe1afc1bfac3fc4de26f79a038d99615cf66",
+      "size": 3545,
+      "binary": false,
+      "executable": false
+    },
+    "docs/architecture.md": {
+      "sha256": "d103cba643dc0887395a3c97e62a8299b669fcd6ed42a75138254e6a8c0b4e33",
+      "size": 4875,
+      "binary": false,
+      "executable": false
+    },
+    "docs/compatibility.md": {
+      "sha256": "b6e584c4b3e69e7464c9c3926466a4dae81c98a00ad5175cb970ae8e83fb7525",
+      "size": 3675,
+      "binary": false,
+      "executable": false
+    },
+    "docs/configuration.md": {
+      "sha256": "666503a80b06cf74b383d2832e5fc3b2278c1fd5703a5501da82e85bc3c7e474",
+      "size": 5766,
+      "binary": false,
+      "executable": false
+    },
+    "docs/deployment.md": {
+      "sha256": "35d451266cabdb8861f49f7fe69e4fb46af5e55496a92b66c3d386052035a2c9",
+      "size": 4703,
+      "binary": false,
+      "executable": false
+    },
+    "docs/development.md": {
+      "sha256": "92b3019afa54acd3db838f7fb5a9f68517696f255268bb5504629d7b068c45df",
+      "size": 4652,
+      "binary": false,
+      "executable": false
+    },
+    "docs/installation.md": {
+      "sha256": "71b9b5b98341fb45b107952bf8579ff8e2ca11d4034a08313dfac3f833e75df4",
+      "size": 3664,
+      "binary": false,
+      "executable": false
+    },
+    "docs/realtime.md": {
+      "sha256": "408a07a8f336ee3aa204b81d2315b16556c0043b0a6d9c836ad655776c3bf2ee",
+      "size": 4368,
+      "binary": false,
+      "executable": false
+    },
+    "docs/troubleshooting.md": {
+      "sha256": "e5116c6e301dcc1f2ba3c5dda4af60ae700a622df229769a25976f858d8f3211",
+      "size": 4551,
+      "binary": false,
+      "executable": false
+    },
+    "docs/webhooks.md": {
+      "sha256": "6b2e5586ce1baec3a0ed2e43b8b4001525ec3e642fe1107a90d733fdd358e6bb",
+      "size": 3580,
+      "binary": false,
+      "executable": false
+    },
+    "docs/webrtc.md": {
+      "sha256": "7272268c05a92519f9ade58320828dd19de337489f801962cb6c9df7801d07c1",
+      "size": 3332,
+      "binary": false,
+      "executable": false
+    },
+    "pyproject.toml": {
+      "sha256": "e6d13a3744ec514f693facfa4007b8d2f9452f1b091372ce52f251fa5de62a10",
+      "size": 2031,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/__init__.py": {
+      "sha256": "2a581a552275010c420c9660878c0593e8297a6fa4f4f7de6d6f14de188a243e",
+      "size": 22,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/config/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/hooks.py": {
+      "sha256": "a43130d6658c2b4bf95d537a126c412dd3ee531d40ac6bd3d88dc200d07ad548",
+      "size": 12512,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/install.py": {
+      "sha256": "b5643e2236fb0f6987562c8a50cc47da76ba037bf9ef06028eb0d8c016491894",
+      "size": 5515,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/api.py": {
+      "sha256": "90c2b8574d62c4765d982128f127a8e067b45b0eb7e18dbabce789dd7cbfaeed",
+      "size": 32598,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/audit.py": {
+      "sha256": "9a961ae74725279421695595291c5041334683e6608584e8c8a8895248e0c683",
+      "size": 10874,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/client.py": {
+      "sha256": "14952f49c8635362bca97b82ba87c14514202cb6217dd27667b60eecac8cb9c4",
+      "size": 2927,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/config.py": {
+      "sha256": "cf70f3f7658d47eeb7f573b2e164f8024cd9c01bb7779e5d0eb0156b3c323e4a",
+      "size": 3588,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/crm_sink.py": {
+      "sha256": "1873bf0f8653e6f9f0b0b72d7bc557495e4b51214331bbebb123a528b1dd34f5",
+      "size": 13004,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/crm_timeline.py": {
+      "sha256": "823266095c235f6d65eb0bf67f7a926b01cc8bce317f309453d0df2315d272c7",
+      "size": 3934,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/endpoints.py": {
+      "sha256": "1936a003b3c4e950b209d2eb8bc13540a1aef0657873a11dcf38ca8de9c7938a",
+      "size": 2549,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/events.py": {
+      "sha256": "680b711f2c8942420e0b312533291ffcf91e639c75238f0ca622374b23b9ceef",
+      "size": 4266,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/form_script_template.js": {
+      "sha256": "5ed5fee098a6b3aa0d3c4a9f3b2b5edd24dda2170896c0a61e9793091fa782c0",
+      "size": 3217,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/form_scripts.py": {
+      "sha256": "674584dac8340ba291e77948fab5dc4c3cd7622a048818f3aec772727909882f",
+      "size": 5251,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/list_script_template.js": {
+      "sha256": "5463a2fa65a300b8982cba8f2c132fe2fb513fe13f9ab4dc7a1534647a79aaa7",
+      "size": 2581,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/mapping.py": {
+      "sha256": "4b5e6401d01509bcc2facc1be9a54aea7b49187898c821858b9d4c4f11812cb6",
+      "size": 11410,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/normalization.py": {
+      "sha256": "0ac7210b1d8680ad2815141dbe441398ab367740f06319ce7a39f349598b2a47",
+      "size": 13624,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/notify.py": {
+      "sha256": "196cced6dd0db6822ac7ca976cdc08a760fc51c56bcbc1977b9088b0a6b3ac10",
+      "size": 18221,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/permissions.py": {
+      "sha256": "aa3716bd18461d0141486520b5426549bf0a6eba29f6831d98c04d28c93ece94",
+      "size": 6590,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/phonebook.py": {
+      "sha256": "817c71147578ad5560983dfc5de53e3ca2bf81e41b4654053374835952a97506",
+      "size": 55417,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/readiness.py": {
+      "sha256": "1d10659842a98bf3379c630b4f85070eb5262ef9edac3e30ff974aa27f164e80",
+      "size": 4537,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/reconcile.py": {
+      "sha256": "b61260e01d08d1d4edfb095b206f77e7c3aef89ba282ab8b52820304c1d8626a",
+      "size": 10169,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/recording.py": {
+      "sha256": "7478ac2f099c40601c5f8326fa87e016bb493567e303e4f33d47ca8a405c49a6",
+      "size": 2323,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/renderers.py": {
+      "sha256": "d846ccab3307fd6da92fb26b76317166c5671b61ff63d682b0e9a1efe2c0f8df",
+      "size": 4760,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/router.py": {
+      "sha256": "ce958f35f0399483e55ccab65a25a0357759e505a3214b22cd601f9aedf23f06",
+      "size": 2999,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/selfservice.py": {
+      "sha256": "6a60923474bc014223c6a6810c98860b74958838af0ddb1424889638b53dc117",
+      "size": 8475,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/sip.py": {
+      "sha256": "4df1ab37cafee96215ea1a84883159ceb9d32358796c4aaeab9108a35ff739ad",
+      "size": 6512,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/states.py": {
+      "sha256": "87f9f70a2164c1e1ff1371b82ba2747ad05b87de174a1463c3291d70d0645a04",
+      "size": 3555,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/status.py": {
+      "sha256": "36afd63474b950798d3c3aa0fc4d21f4cf99b78cddfc92d2b69a35edfa7118d9",
+      "size": 7369,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/webhook.py": {
+      "sha256": "f08da12393fab1e291670638750b94f058b51c8c8ccad590fa584b32fbb1003b",
+      "size": 15286,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/webrtc.py": {
+      "sha256": "0cdf00ef1207273fca00b37c301f303ad23d6d20708fd0509b377c73a4152d87",
+      "size": 2636,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/integrations/navatel/webrtc_softphone.py": {
+      "sha256": "2ba568509411856c75263b41af4aaceacb7884ce506780a39976b723841f2d2c",
+      "size": 18194,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/modules.txt": {
+      "sha256": "274fe9b1c13931b71d1f3770e71bee82516d6b2183b73300f087fc421e529de7",
+      "size": 7,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/.frappe": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_api_log/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_api_log/navatel_api_log.json": {
+      "sha256": "d99ae8c7c68c389ab21efd29ee55bb1f75ae15727d6530a64ef178c49a09f5d5",
+      "size": 2087,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_api_log/navatel_api_log.py": {
+      "sha256": "60f1025c03c915a663173a8169ea5d740fa24b76eb543d4daf4144ef47c0aad1",
+      "size": 85,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_phone_field/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_phone_field/navatel_phone_field.json": {
+      "sha256": "008d64a9fb85764e53e08459affc26aa5f553a4442d280dd38d01dca27ceed2c",
+      "size": 2024,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_phone_field/navatel_phone_field.py": {
+      "sha256": "3aae4920abac193dc31607efdd5c75d578139e8ffe2afcb1ff2630fdb2fe40a3",
+      "size": 527,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_settings/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_settings/navatel_settings.js": {
+      "sha256": "be1e438acfa2bf4d9cffd91684722eae69f35f77915f552972b9864f47dec9d1",
+      "size": 14623,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_settings/navatel_settings.json": {
+      "sha256": "d2cf0052ea4a755155dd83379cd84b4b3f3f34d15b182fcad8afa49ee928fb08",
+      "size": 26443,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_settings/navatel_settings.py": {
+      "sha256": "e88bb962c0e63d3332f04988327d090ea8a8272ee1488bbe79ae155f45de432d",
+      "size": 14886,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_user_mapping/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_user_mapping/navatel_user_mapping.json": {
+      "sha256": "92c75d38ac24d49d87ce406b00b3748b18f83a09bc371c2cf06b2be4080faaea",
+      "size": 8116,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_user_mapping/navatel_user_mapping.py": {
+      "sha256": "e632ae7df7dafa56d009bfcebd19d4b86789f5d1921457c2a44824d4445bd52e",
+      "size": 7322,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_webhook_event/__init__.py": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_webhook_event/navatel_webhook_event.json": {
+      "sha256": "ac480f56f496d14c27bb0ae2a96a8fa57de84b4d3c46f78f55ff859125da253c",
+      "size": 3770,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/doctype/navatel_webhook_event/navatel_webhook_event.py": {
+      "sha256": "4884f0e853ffbe0d9f9877cf38121ad9e70483b97e3c920228dd9ccc757bfedd",
+      "size": 91,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel/workspace/navatel/navatel.json": {
+      "sha256": "b48f3d5fa37baa9740415593e6bd567174504e026feec669946e7cc2e74ce20c",
+      "size": 1982,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/navatel_navigation.py": {
+      "sha256": "5278b026286de4d071cde9ed8a6ea8c622aad9a7f74b84b27ce19e860e98c4b0",
+      "size": 3900,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/overrides.py": {
+      "sha256": "d529e14462ea2eb009e56437cb65f25761a47e0b2a043b3420dcf7246f4370a6",
+      "size": 6200,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches.txt": {
+      "sha256": "dd6cfdbf43ed29a2cba2412405dd46d5b737d306ae4a3836b79f46adbaed6684",
+      "size": 613,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches/add_call_log_party_fields.py": {
+      "sha256": "c4bc3f2f6e07126871753a6f70dcb821498473d445520a2759326ad512d7c784",
+      "size": 2168,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches/call_display_scopes.py": {
+      "sha256": "74d7eb7bf7dc5246ba222435facb46fd29deee7bec1656601166bec7b915e1c2",
+      "size": 2790,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches/move_sip_credentials_to_user_mapping.py": {
+      "sha256": "245db85b33b072d340a049417b0e55a680e99585d9c8876a9d461dc925e9deb6",
+      "size": 2539,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/patches/settings_defaults_and_persian_status.py": {
+      "sha256": "045720cc536f32fd56085b0d69bcc3bc831c0e60c31b3abb512cbf1c676cfacd",
+      "size": 962,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_call_actions.js": {
+      "sha256": "48460d72964c9a08affa31969945a7a60a3580bdb88d6fd458bb0ad3771d85e9",
+      "size": 41958,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_call_log_list.js": {
+      "sha256": "cb9f5bd5e263bc10c98783eea99095e3501509781c81eba42e5c8b11b204020a",
+      "size": 1790,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_dialer.js": {
+      "sha256": "c286944f8d13df8669589b3d84bc07952914de1bc1968dc76d86e03b82f50d2e",
+      "size": 40906,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_party_call.js": {
+      "sha256": "acbcaf726fd56193656b84a798d32429f20135b91f4e13ba120e3bd3cda746ae",
+      "size": 2806,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_phone.js": {
+      "sha256": "5d946a2e263235ee30ee2842f616c21613c3c08ad241107e03f1c7d065614b3f",
+      "size": 296,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/navatel_softphone.js": {
+      "sha256": "dd497b7dfea93d12584d9778cef8ab88666c9c7edd6d54a451ccc93ca8b604a4",
+      "size": 81932,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/public/js/vendor/jssip-3.13.8.min.js": {
+      "sha256": "ab08eab2b740a7a6dbec3bef10867b2c5a0d05ad146131c847c548e4e04f6b2d",
+      "size": 251157,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/templates/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/templates/pages/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/__init__.py": {
+      "sha256": "c918150588425a0679dcf8dd7c2940484dbfd1f892bd45460f660992660fad0f",
+      "size": 341,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/guard.py": {
+      "sha256": "1dc3833de223d69a3d7493986237e0d0a7af8a596778da86876264c0af15eae1",
+      "size": 2996,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/helpers.py": {
+      "sha256": "fb4b623adbba75063032a7b563a6211fa3c78d798ba81f24efb50a847ce41f77",
+      "size": 5973,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/dialer_layout.mjs": {
+      "sha256": "9bd020b7ddc4bf442b06f59f33da483526786f7153bd557698be59afd1b03d33",
+      "size": 7248,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/notice_layout.mjs": {
+      "sha256": "9e56dad525ce8a203e870d6a0e3f4cf37773048cc3770705165b0d1c9d36414b",
+      "size": 7324,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/notice_lifecycle.mjs": {
+      "sha256": "22b93479a22f32b2d8d01619645fc453604823639affa59c30d69c85a636e6b6",
+      "size": 30182,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/overlay_layout.mjs": {
+      "sha256": "82ddb3ade9b4012574915af893df567bb1e3d0208d41ab4b3d85d1f106eee491",
+      "size": 8073,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/portability_guard.mjs": {
+      "sha256": "50c97924601808dedf24436a2fe7d42ab30f0c26c6e2cce873c552bd4fb35f93",
+      "size": 4032,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/js/scope_checkboxes.mjs": {
+      "sha256": "32c852bc632406cc5c92f0d718a536bd2323fab15a8108cb413a65093a51b080",
+      "size": 17155,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_call_log_audit.py": {
+      "sha256": "087039d895f783f27c8ec0d5be636fefa99511c7df7a9b9cf45c7519432bc65b",
+      "size": 15821,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_client_and_recording.py": {
+      "sha256": "3f1234539b9acf41954ecdaf2795f1e96ab7994d380086dd18d8ea279675ab59",
+      "size": 7964,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_crm_multiuser.py": {
+      "sha256": "17f00ed985783e9e99cef0ad39285ca7756635bc415f37a2fe675aa32b717fd3",
+      "size": 77580,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_dialer_and_timeline.py": {
+      "sha256": "0aa137dafed4fefde2c1583292d1d31039b0bf5c0f079145ce2d7a9a4ea4bb26",
+      "size": 46830,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_events.py": {
+      "sha256": "260647a68e2994e11ec9a7f57bac85d4f0ba6ed710c0b2a8a0f967a26e5d00da",
+      "size": 2394,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_final_phase.py": {
+      "sha256": "8f948514a0a76ab019a2228b4601ee30639ab867557f61d8ee9d9e31103e3250",
+      "size": 12684,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_navatel_integration.py": {
+      "sha256": "671645fe1731522a402c2f61890c7e2f7ab58ca95cd83d92e29c6a5b1c0bb9bf",
+      "size": 13061,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_normalization.py": {
+      "sha256": "0eafb96f1192414908327db4462556f5273a600accdfdb406c6a4819ce790e74",
+      "size": 1634,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_outgoing_direction.py": {
+      "sha256": "aa61d27a088acc971ec58e37057e52f7df6c80b4951bdfea9c20144b6c0fbdc4",
+      "size": 3173,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_reconcile_cdr.py": {
+      "sha256": "ebbca5086c7c259d891183b9fa2952e1a09745ea47c903e17a4c7e28483eb466",
+      "size": 4549,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_security_hardening.py": {
+      "sha256": "8e9ec77189e24d8bf470be02417562fcf643713560c01ace3f472389cf096ccd",
+      "size": 6081,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_settings_and_status.py": {
+      "sha256": "3854093ef0f30435c30f81be38fd662294b4fffa4b0316aa2f7f13d7d824209c",
+      "size": 13642,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_sip_account.py": {
+      "sha256": "050bf881da7c442395a3b27676c430aad23e41407a7b5330cfbc7274d4eb6e81",
+      "size": 15826,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/tests/test_webrtc_softphone.py": {
+      "sha256": "45a3b8ee1789cb6cf5f94b5f6821a4877b2ed1416e9038fc6003f965160a3012",
+      "size": 82233,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/translations/fa.csv": {
+      "sha256": "d50c3c2c087f0a1831ddc181fbaf4792b98c29b15e2364e33d8fc4ad690773e6",
+      "size": 333,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/workspace_sidebar/navatel.json": {
+      "sha256": "aee0fb26bf2e98f5aa8064685a41663df282fd366780984ae04bc187bcc19df2",
+      "size": 1828,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/workspace_sidebar/نواتل.json": {
+      "sha256": "cf42a59b201019a049866c29d13dbb4ae36f0bfbb3b2791a1705b65c53c20c66",
+      "size": 1874,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_my_phone.html": {
+      "sha256": "4705556028932730393f262f39548c3d8075019814154e108876eb5a278aa9f8",
+      "size": 6453,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_my_phone.py": {
+      "sha256": "1144107073ae051c4a9f755d4bb7e395b50f0f148f6577146076b81d07051f5b",
+      "size": 419,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_phone.html": {
+      "sha256": "64045b3186489b507de2e2a5c59421b006eddd69d6feceb1a934fd54d3a3d8d7",
+      "size": 603,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_phone.py": {
+      "sha256": "dadd33c62074edfb8f2390126e7216366338fa6126d4209bd81d3d0997607a61",
+      "size": 330,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_softphone.html": {
+      "sha256": "2e26928aef60c7df62bc65bd81502d2804eac0c9711fb72629f8e97bcca5b7d1",
+      "size": 3753,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_softphone.py": {
+      "sha256": "0eb10475a026619604b38c4284210725a6798cdaf1cb2e227ef70540ca71ba3c",
+      "size": 1170,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_status.html": {
+      "sha256": "cb47b60361e2fbd2113f0d3ef892f1c8e88e403d168baf6c69566be7062fde88",
+      "size": 825,
+      "binary": false,
+      "executable": false
+    },
+    "smartprocess_navatel/www/navatel_status.py": {
+      "sha256": "d99e1a67290af50938caf4f94704fcb827bfb0076174e52c10dc88fb47dc28ca",
+      "size": 1747,
+      "binary": false,
+      "executable": false
+    }
+  }
+}

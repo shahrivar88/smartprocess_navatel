@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, field
 
-
 STATUSES = {
     "ringing": "Ringing",
     "answer": "In Progress",

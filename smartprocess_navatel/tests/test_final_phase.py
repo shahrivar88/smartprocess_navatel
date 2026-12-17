@@ -15,11 +15,6 @@ from smartprocess_navatel.integrations.navatel.client import HttpResult, Navatel
 from smartprocess_navatel.integrations.navatel.crm_sink import _is_internal_leg, _is_short_internal
 from smartprocess_navatel.integrations.navatel.events import CallEvent, event_from_payload
 from smartprocess_navatel.integrations.navatel.mapping import user_for_extension
-from smartprocess_navatel.navatel_navigation import (
-    NAVATEL_NAVIGATION,
-    WORKSPACE,
-    sync_navatel_sidebars,
-)
 from smartprocess_navatel.integrations.navatel.normalization import (
     format_for_display,
     normalize_phone,
@@ -38,6 +33,11 @@ from smartprocess_navatel.integrations.navatel.status import (
     test_recording_configuration,
     test_sip_configuration,
     test_webhook_configuration,
+)
+from smartprocess_navatel.navatel_navigation import (
+    NAVATEL_NAVIGATION,
+    WORKSPACE,
+    sync_navatel_sidebars,
 )
 from smartprocess_navatel.tests.helpers import configure_settings
 

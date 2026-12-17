@@ -304,7 +304,7 @@ def state_token(user: str, reason: str, row: dict | None, settings) -> str:
     values += [str(settings.get(field) or "") for field in fields]
     if (settings.get("turn_server") or "").strip():
         values.append(relay_secret_fingerprint())
-    return hashlib.sha256("|".join([user, reason] + values).encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256("|".join([user, reason, *values]).encode("utf-8")).hexdigest()[:32]
 
 
 def relay_secret_fingerprint() -> str:

@@ -57,8 +57,8 @@ def digits_only(value: str | None) -> str:
 def compact_number(value: str | None) -> str:
     """The value with separators removed and one explicit international prefix kept.
 
-    ``+98 911 511 9557``, ``+98-911-511-9557``, ``(+98) 911 511 9557`` and
-    ``00989115119557`` all reduce to ``+989115119557``.
+    ``+98 912 123 4567``, ``+98-912-123-4567``, ``(+98) 912 123 4567`` and
+    ``00989121234567`` all reduce to ``+989121234567``.
     """
     text = fold_digits(value).strip()
     if not text:
@@ -77,8 +77,8 @@ def national_of(compact: str, country: str = "98") -> str | None:
     The same national number is written with the country code, without it, with the
     national trunk ``0``, and — in Frappe's own ``Phone`` field — with *both*, joined by a
     dash. All of those are recognized here, and the trunk ``0`` that follows an explicit
-    country code is dropped, so ``+98`` + ``09115119557`` becomes ``+989115119557`` and
-    never ``+9809115119557``.
+    country code is dropped, so ``+98`` + ``09121234567`` becomes ``+989121234567`` and
+    never ``+9809121234567``.
 
     Only the configured country's own format is recognized: a foreign number, an
     extension and a malformed value fall through and are never rewritten, so this can

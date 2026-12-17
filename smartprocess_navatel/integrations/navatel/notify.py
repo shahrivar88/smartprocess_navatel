@@ -149,8 +149,11 @@ def _notifications_enabled() -> bool:
 
 def extension_candidates(event, payload: dict) -> list[str]:
     """Real values only — never a guess about a field Navatel has not sent."""
+    # Incoming calls belong to the destination; an outgoing call belongs to the employee
+    # on the source side. The direction was already corrected against the mapping.
+    internal = event.source if crm_direction(event.direction) == "Outgoing" else event.destination
     candidates = []
-    for value in (event.destination,):
+    for value in (internal,):
         if value:
             candidates.append(str(value).strip())
     for key in ("extension", "agent", "sipUser", "sip_user", "sipUsername", "operator"):

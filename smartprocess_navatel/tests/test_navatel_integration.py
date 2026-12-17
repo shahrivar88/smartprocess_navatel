@@ -28,11 +28,25 @@ def _body(**values) -> bytes:
 DIAL_USER = "navatel.dial.user@example.test"
 
 
+def _give_dial_user_mapping(extension: str = "210") -> str:
+    user = _use_dial_user_without_mapping()
+    frappe.get_doc(
+        {
+            "doctype": "Navatel User Mapping",
+            "user": user,
+            "extension": extension,
+            "enabled": 1,
+            "default_outgoing": 1,
+        }
+    ).insert(ignore_permissions=True)
+    return user
+
+
 def _use_dial_user_without_mapping() -> str:
     """Run as a dedicated user who has no Navatel mapping.
 
-    The legacy global ``operator_from`` is only used when the caller has no usable
-    mapping, so the test must not depend on mappings that exist on the real site.
+    Call-placing paths no longer fall back to ``operator_from``. The test still
+    uses a dedicated user so leftover mappings on the site cannot hide a refusal.
     """
     if not frappe.db.exists("User", DIAL_USER):
         frappe.get_doc(
@@ -54,7 +68,7 @@ class TestNavatelIntegration(IntegrationTestCase):
         super().setUp()
         configure_settings()
         self.network = patch(
-            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect",
             side_effect=AssertionError("network is blocked in tests"),
         )
         self.network.start()
@@ -145,6 +159,9 @@ class TestNavatelIntegration(IntegrationTestCase):
         self.assertEqual(contact.phone_nos[0].phone, "+989000000091")
 
     def test_lead_match_sets_reference(self):
+        from smartprocess_navatel.tests.helpers import require_crm_lead_insert
+
+        require_crm_lead_insert(self)
         lead = frappe.get_doc(
             {
                 "doctype": "CRM Lead",
@@ -162,11 +179,29 @@ class TestNavatelIntegration(IntegrationTestCase):
         self.assertIn(("CRM Lead", lead.name), linked)
         self.assertFalse(log.reference_docname)
 
+    def test_mutating_dial_methods_are_post_only(self):
+        from smartprocess_navatel.integrations.navatel import api
+
+        allowed = frappe.allowed_http_methods_for_whitelisted_func
+        self.assertEqual(allowed[api.click_to_dial], ["POST"])
+        self.assertEqual(allowed[api.crm_call], ["POST"])
+        self.assertEqual(allowed[api.call_party], ["POST"])
+
+    def test_execute_without_a_mapping_cannot_use_operator_from(self):
+        configure_settings(
+            enabled=1, api_enabled=1, admin_phone="100", operator_from="200", api_token="token-value"
+        )
+        with patch.object(NavatelClient, "request", side_effect=AssertionError("must not call")):
+            _use_dial_user_without_mapping()
+            self.assertRaises(frappe.ValidationError, click_to_dial, "09120000000", 1)
+
     def test_dry_run_does_not_call_navatel(self):
+        _give_dial_user_mapping()
         result = click_to_dial("09121111111", execute=0)
         self.assertFalse(result["executed"])
         self.assertEqual(result["payload"]["to"], "989121111111")
         self.assertNotIn("api_token", result["payload"])
+        self.assertNotIn("admin", result["payload"])
         detail = " ".join(frappe.get_all("Navatel API Log", pluck="detail"))
         self.assertNotIn("Authorization", detail)
 
@@ -187,12 +222,13 @@ class TestNavatelIntegration(IntegrationTestCase):
             return HttpResult(200, "{}", None)
 
         with patch.object(NavatelClient, "request", fake_request):
-            _use_dial_user_without_mapping()
+            _give_dial_user_mapping("210")
             result = click_to_dial("09120000000", execute=1)
         self.assertEqual(len(calls), 1)
         self.assertTrue(result["executed"])
         self.assertEqual(calls[0]["body"]["admin"], "100")
-        self.assertEqual(calls[0]["body"]["from"], "200")
+        self.assertEqual(calls[0]["body"]["from"], "210")
+        self.assertNotEqual(calls[0]["body"]["from"], "200")
         self.assertEqual(calls[0]["path"], "/custom/dial")
         self.assertEqual(calls[0]["timeout"], 9)
         self.assertNotIn("token-value", json.dumps(result))
@@ -205,7 +241,7 @@ class TestNavatelIntegration(IntegrationTestCase):
         )
         body = '{"message": "invalid to number", "echo": "***"}'
         with patch.object(NavatelClient, "request", lambda *args, **kwargs: HttpResult(400, body, None)):
-            _use_dial_user_without_mapping()
+            _give_dial_user_mapping("210")
             result = click_to_dial("09120000000", execute=1)
         self.assertEqual(result["status"], 400)
         self.assertIn("invalid to number", result["error"])

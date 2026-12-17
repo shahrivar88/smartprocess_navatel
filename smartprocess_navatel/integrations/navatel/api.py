@@ -18,7 +18,6 @@ from smartprocess_navatel.integrations.navatel.mapping import (
     REASON_NONE,
     device_mode_for_user,
     normalize_surface_scope,
-    resolve_from_number,
     resolve_user_from,
 )
 from smartprocess_navatel.integrations.navatel.normalization import (
@@ -93,15 +92,29 @@ def field_labels(fieldnames: list[str]) -> str:
     return "، ".join(labels)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def click_to_dial(destination: str, execute: int = 0) -> dict:
-    """Build a Click-to-Dial request. A real call is placed only when execute is 1."""
+    """Build a Click-to-Dial request. A real call is placed only when execute is 1.
+
+    ``from`` is the current user's own extension. There is no fallback to the
+    shared ``operator_from`` number.
+    """
     _require_dial_user()
     destination = (destination or "").strip()
     if not destination or "://" in destination:
         frappe.throw(_("شماره مقصد معتبر نیست"), frappe.ValidationError)
     config = load_config()
-    from_number = resolve_from_number(frappe.session.user) or ""
+    from_number, reason, _row = resolve_user_from(frappe.session.user)
+    if reason == REASON_NONE:
+        frappe.throw(
+            _("برای شما داخلی نواتل تنظیم نشده است. از «تنظیمات تلفن من» داخلی خود را ثبت کنید."),
+            frappe.ValidationError,
+        )
+    if reason == REASON_MULTIPLE:
+        frappe.throw(
+            _("برای شما چند داخلی ثبت شده و هیچ‌کدام پیش‌فرض نیست. یک «پیش‌فرض تماس خروجی» تعیین کنید."),
+            frappe.ValidationError,
+        )
     sent_to = format_for_dial(destination, config.dial_number_format, config.default_country_code)
     payload = click_to_dial_payload(from_number, sent_to, config.admin_phone)
     values = {**config.values(), "from_number": from_number, "destination": sent_to}
@@ -116,7 +129,7 @@ def click_to_dial(destination: str, execute: int = 0) -> dict:
     path = config.endpoints.get("click_to_dial_endpoint") or ""
     if int(execute) != 1:
         _audit("click-to-dial", path, None, destination, False, "dry-run", source=from_number, direction="خروجی", extension=from_number)
-        return preview
+        return {**preview, "payload": _public_dial_payload(payload)}
     if not config.api_active:
         frappe.throw(_("اتصال نواتل یا REST API غیرفعال است"), frappe.ValidationError)
     if preview["missing"]:
@@ -128,10 +141,15 @@ def click_to_dial(destination: str, execute: int = 0) -> dict:
     result = _client(config).request("POST", path, payload, auth=True)
     detail = failure_detail(result)
     _audit("click-to-dial", path, result.status, destination, True, detail, source=from_number, direction="خروجی", extension=from_number)
-    return {"executed": True, "status": result.status, "error": detail or None, "payload": payload}
+    return {
+        "executed": True,
+        "status": result.status,
+        "error": detail or None,
+        "payload": _public_dial_payload(payload),
+    }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def crm_call(
     reference_doctype: str | None = None,
     reference_docname: str | None = None,
@@ -228,7 +246,7 @@ def crm_call(
 
 # Records the action accepts. A CRM Call Log is dialled through its own resolved
 # callback number, so a call-back can never be pointed at our own extension.
-CALLABLE_DOCTYPES = DIAL_REFERENCE_DOCTYPES + ("CRM Call Log",)
+CALLABLE_DOCTYPES = (*DIAL_REFERENCE_DOCTYPES, "CRM Call Log")
 
 MODE_WEBRTC = "webrtc"
 MODE_IP_PHONE = "ip_phone"
@@ -332,7 +350,7 @@ def lookup_number(number: str | None = None) -> dict:
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def call_party(
     reference_doctype: str | None = None,
     reference_docname: str | None = None,
@@ -633,6 +651,15 @@ def _guard_duplicate_dial(user: str, destination: str):
     cutoff = frappe.utils.add_to_date(None, seconds=-DIAL_COOLDOWN_SECONDS)
     if frappe.utils.get_datetime(recent[0].creation) > frappe.utils.get_datetime(cutoff):
         frappe.throw(_("درخواست تماس تکراری است. چند لحظه صبر کنید."), frappe.ValidationError)
+
+
+def _public_dial_payload(payload: dict) -> dict:
+    """The Click-to-Dial body without the shared operator number.
+
+    Navatel still receives ``admin`` on the wire. The browser and the API Log
+    caller only need ``from`` and ``to``.
+    """
+    return {key: value for key, value in payload.items() if key != "admin"}
 
 
 def _require_dial_user():

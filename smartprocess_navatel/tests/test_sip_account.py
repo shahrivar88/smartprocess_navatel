@@ -80,6 +80,7 @@ def _make_mapping(user: str, extension: str, **values):
 class TestNavatelSipAccount(IntegrationTestCase):
     def setUp(self):
         super().setUp()
+        frappe.db.delete(MAPPING, {"user": ("in", (USER_A, USER_B, USER_C))})
         configure_settings(
             enabled=1,
             api_enabled=1,
@@ -93,7 +94,7 @@ class TestNavatelSipAccount(IntegrationTestCase):
             sip_register_expires=3600,
         )
         self.network = patch(
-            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect",
             side_effect=AssertionError("network is blocked in tests"),
         )
         self.network.start()
@@ -310,6 +311,11 @@ class TestNavatelSipAccount(IntegrationTestCase):
         _make_mapping(self.user_a, EXT_A)
         _make_mapping(self.user_b, EXT_B, sip_enabled=1, sip_username=EXT_A)
         self.assertIsNone(user_for_extension(EXT_A))
+
+    def test_two_employees_cannot_share_an_active_sip_username(self):
+        _make_mapping(self.user_a, EXT_A, sip_enabled=1, sip_username="reg-shared")
+        with self.assertRaises(frappe.ValidationError):
+            _make_mapping(self.user_b, EXT_B, sip_enabled=1, sip_username="reg-shared")
 
     def test_shared_extension_is_never_a_direct_inbound_owner(self):
         _make_mapping(self.user_a, EXT_SHARED, shared_extension=1)

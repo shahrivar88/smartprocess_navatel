@@ -40,7 +40,11 @@ DISPLAY_SETTINGS_EVENT = "navatel_settings_changed"
 def _notify_display_settings_changed():
     """One site-wide, empty wake-up. A save must never fail because a socket was down."""
     try:
-        frappe.publish_realtime(DISPLAY_SETTINGS_EVENT, message={}, after_commit=True)
+        # The message is empty and site-wide on purpose: every open page re-reads only
+        # the display settings it is already allowed to read.
+        frappe.publish_realtime(  # nosemgrep: frappe-realtime-pick-room
+            DISPLAY_SETTINGS_EVENT, message={}, after_commit=True
+        )
     except Exception:
         pass
 
@@ -252,53 +256,53 @@ def _require_https(doc, fieldname: str):
     doc.set(fieldname, value.rstrip("/"))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_api_connectivity_action():
     return status.test_api_connectivity()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_authentication_action():
     return status.test_authentication()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_cdr_read_action():
     return status.test_cdr_read()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_missed_calls_action():
     return status.test_missed_calls()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_sip_configuration_action():
     return status.test_sip_configuration()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_webrtc_configuration_action():
     return status.test_webrtc_configuration()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_webhook_configuration_action():
     return status.test_webhook_configuration()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def test_recording_configuration_action():
     return status.test_recording_configuration()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def run_service_test(service: str):
     """Run one service check for the inline «تست» button next to its status field."""
     return status.run_service_test(service)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def restore_default_endpoints():
     """Copy endpoint defaults from the DocType definition. No other field changes."""
     frappe.only_for("System Manager")

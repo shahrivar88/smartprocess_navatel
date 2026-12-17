@@ -129,6 +129,8 @@ def remove_obsolete_scripts():
 
 
 def _template(filename: str = FORM_TEMPLATE_FILE) -> str:
-    path = os.path.join(os.path.dirname(__file__), filename)
+    # Only a file name is accepted: the templates live next to this module and a
+    # caller must never be able to walk out of it.
+    path = os.path.join(os.path.dirname(__file__), os.path.basename(filename))
     with open(path, encoding="utf-8") as handle:
         return handle.read()

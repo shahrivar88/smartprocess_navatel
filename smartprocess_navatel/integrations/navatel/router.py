@@ -77,7 +77,10 @@ def before_request():
 def _finish(status_code: int, payload: dict):
     import frappe
 
-    # The request is aborted with an exception, so commit explicitly: the Call Log
-    # and Webhook Event rows created above must survive the short-circuit.
-    frappe.db.commit()
+    # The request is aborted with an exception, so a successful write must be
+    # committed here. A refused request must not leave a partial Call Log.
+    if 200 <= int(status_code) < 300:
+        frappe.db.commit()
+    else:
+        frappe.db.rollback()
     raise _ShortCircuit(status_code, payload)

@@ -29,6 +29,7 @@ class NavatelUserMapping(Document):
         self._validate_duplicate()
         self._validate_shared()
         self._validate_extension_owner()
+        self._validate_sip_username_owner()
         self._validate_single_default()
         self._validate_sip()
         self._validate_device_mode()
@@ -93,6 +94,23 @@ class NavatelUserMapping(Document):
                 "این داخلی فعال قبلاً به کاربر دیگری اختصاص یافته است. اگر داخلی مشترک/صف است، گزینهٔ «داخلی مشترک / صف» را روشن کنید."
             )
         )
+
+    def _validate_sip_username_owner(self):
+        """One active SIP register name belongs to exactly one employee."""
+        if not self.enabled or not self.sip_username:
+            return
+        others = frappe.get_all(
+            "Navatel User Mapping",
+            filters={
+                "sip_username": self.sip_username,
+                "enabled": 1,
+                "name": ("!=", self.name),
+            },
+            fields=["user"],
+            limit=1,
+        )
+        if others and others[0].user != self.user:
+            frappe.throw(_("این نام کاربری SIP قبلاً به کاربر دیگری اختصاص یافته است."))
 
     def _validate_single_default(self):
         if not (self.enabled and self.default_outgoing):

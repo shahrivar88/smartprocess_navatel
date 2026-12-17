@@ -1034,8 +1034,8 @@ def _address_parties(address: str) -> list[tuple[str, str]]:
         if row.link_name and row.link_doctype in PARTY_PRIORITY and row.link_doctype != "Address":
             found.append((row.link_doctype, row.link_name))
 
-    for doctype, field in PRIMARY_ADDRESS_FIELDS:
-        for name in _names_where(doctype, field, address):
+    for doctype, fieldname in PRIMARY_ADDRESS_FIELDS:
+        for name in _names_where(doctype, fieldname, address):
             found.append((doctype, name))
     return _dedupe_pairs(found)
 
@@ -1060,9 +1060,9 @@ def _related_contacts(doctype: str, docname: str) -> list[str]:
     if doctype == "Contact":
         return [docname]
     result = []
-    for party_doctype, field in PRIMARY_CONTACT_FIELDS:
-        if doctype == party_doctype and frappe.db.has_column(doctype, field):
-            value = frappe.db.get_value(doctype, docname, field)
+    for party_doctype, fieldname in PRIMARY_CONTACT_FIELDS:
+        if doctype == party_doctype and frappe.db.has_column(doctype, fieldname):
+            value = frappe.db.get_value(doctype, docname, fieldname)
             if value:
                 result.append(value)
     return result
@@ -1070,9 +1070,9 @@ def _related_contacts(doctype: str, docname: str) -> list[str]:
 
 def _related_addresses(doctype: str, docname: str) -> list[str]:
     result = []
-    for party_doctype, field in PRIMARY_ADDRESS_FIELDS:
-        if doctype == party_doctype and frappe.db.has_column(doctype, field):
-            value = frappe.db.get_value(doctype, docname, field)
+    for party_doctype, fieldname in PRIMARY_ADDRESS_FIELDS:
+        if doctype == party_doctype and frappe.db.has_column(doctype, fieldname):
+            value = frappe.db.get_value(doctype, docname, fieldname)
             if value:
                 result.append(value)
     return result
@@ -1348,9 +1348,9 @@ def _readable(doctype: str, docname: str, user: str | None) -> bool:
 def _title(doctype: str, docname: str, label) -> str:
     if label:
         return str(label).strip()
-    for field in TITLE_FIELDS:
-        if frappe.db.has_column(doctype, field):
-            value = frappe.db.get_value(doctype, docname, field)
+    for fieldname in TITLE_FIELDS:
+        if frappe.db.has_column(doctype, fieldname):
+            value = frappe.db.get_value(doctype, docname, fieldname)
             if value:
                 return str(value).strip()
     return ""

@@ -151,6 +151,8 @@ function makeDocument(onScriptLoad) {
 		body,
 		documentElement,
 		createElement: (tag) => makeElement(tag),
+		// The popup draws its small handset icon as an SVG element.
+		createElementNS: (_namespace, tag) => makeElement(tag),
 		// The file looks for its own <script> and for a <meta> csrf token; in neither shell
 		// does it need one from here.
 		querySelector: () => null,
@@ -181,7 +183,16 @@ function sleep(ms) {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function makeBrowser({ shell = "desk", realtime = null, withSocketIo = false, settings } = {}) {
+function makeBrowser({
+	shell = "desk",
+	realtime = null,
+	withSocketIo = false,
+	settings,
+	// The real CRM shell defines no ``window.frappe``: it prints every boot key as a bare
+	// global. ``withFrappe: false`` reproduces that page exactly.
+	withFrappe = true,
+	sitename = "site.test",
+} = {}) {
 	const server = {
 		settings: Object.assign(
 			{ popup_scope: SCOPES.both, dialer_scope: SCOPES.both, dial_actions_enabled: true },
@@ -208,7 +219,7 @@ function makeBrowser({ shell = "desk", realtime = null, withSocketIo = false, se
 	const window = {
 		location: { pathname: shell === "crm" ? "/crm" : "/desk", origin: "http://site.test" },
 		frappe: {
-			boot: { sitename: "site.test" },
+			boot: { sitename },
 			csrf_token: "test-csrf",
 			ui: {},
 			call: (options) => {
@@ -236,14 +247,27 @@ function makeBrowser({ shell = "desk", realtime = null, withSocketIo = false, se
 		},
 	};
 
+	if (!withFrappe) {
+		// The real CRM shell: boot keys are globals, and there is no ``frappe`` object.
+		delete window.frappe;
+		window.sitename = sitename;
+	}
 	if (shell === "crm") window.NavatelShell = "crm";
-	if (realtime) window.frappe.realtime = realtime;
+	if (realtime && window.frappe) window.frappe.realtime = realtime;
 	if (withSocketIo) window.io = undefined; // defined by the script, exactly as in a browser
 
 	const context = vm.createContext({
 		window,
 		document,
 		console,
+		// A shell with no ``frappe.call`` uses ``fetch``; the site answers the same way.
+		fetch: (url) => {
+			const method = String(url || "");
+			const isSettings = method.includes(".call_ui_settings");
+			if (isSettings) settingsRequests += 1;
+			const message = isSettings ? JSON.parse(JSON.stringify(server.settings)) : {};
+			return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message }) });
+		},
 		setTimeout: (fn, ms) => pageTimer(setTimeout(fn, ms)),
 		clearTimeout: (handle) => clearTimeout(handle),
 	});
@@ -265,8 +289,10 @@ function makeBrowser({ shell = "desk", realtime = null, withSocketIo = false, se
 		// A fresh copy of the file, exactly as the browser would load it.
 		load: () => vm.runInContext(SOURCE, context, { filename: SOURCE_PATH }),
 		closeButton: () =>
-			(browser.noticeNode()?.query("button") || []).find((node) =>
-				node.textContent.includes("بستن")
+			(browser.noticeNode()?.query("button") || []).find(
+				(node) =>
+					node.textContent.includes("بستن") ||
+					String(node.getAttribute("aria-label") || "").includes("بستن")
 			),
 		// Deliver one real event to whatever the file subscribed to, whichever socket it
 		// ended up using: Frappe's own client in Desk, the site's client in the CRM shell.
@@ -356,8 +382,8 @@ async function deskPage({ withSocket = true, settings } = {}) {
 }
 
 // The CRM shell: a bare SPA that reaches its socket through the site's own client script.
-async function crmPage({ settings } = {}) {
-	const browser = makeBrowser({ shell: "crm", withSocketIo: true, settings });
+async function crmPage({ settings, withFrappe = true, sitename = "site.test" } = {}) {
+	const browser = makeBrowser({ shell: "crm", withSocketIo: true, settings, withFrappe, sitename });
 	browser.load();
 	browser.document.fireReady();
 	await sleep(60);
@@ -513,6 +539,32 @@ scenario("CRM: the scope change reaches the CRM shell as well", async () => {
 	browser.deliver(NOTICE_EVENT, ring(2));
 	await settle();
 	assert.equal(browser.visible(), false, "the CRM shell kept the scope it started with");
+});
+
+// The real CRM shell publishes the boot keys as bare globals and defines no
+// ``window.frappe``. Reading only ``site_name``/``frappe.boot`` produced an empty site
+// name, so the socket joined namespace ``/``, the realtime server rejected it as
+// "Invalid namespace", and the popup never arrived.
+scenario("CRM without a frappe global: the socket joins the site's namespace", async () => {
+	const browser = await crmPage({ withFrappe: false });
+
+	assert.equal(browser.ioCalls(), 1, "the CRM shell built no socket");
+	assert.equal(
+		browser.sockets[0].url,
+		"http://site.test/site.test",
+		"the socket joined a namespace the realtime server rejects"
+	);
+
+	browser.deliver(NOTICE_EVENT, ring(1));
+	await settle();
+	assert.equal(browser.visible(), true, "no popup in the CRM shell");
+});
+
+scenario("A page with no site name fails loudly instead of joining namespace /", async () => {
+	const browser = await crmPage({ withFrappe: false, sitename: "" });
+
+	await settle(150);
+	assert.equal(browser.ioCalls(), 0, "a nameless namespace was attempted");
 });
 
 scenario("Both shells agree: one stored scope, one behaviour", async () => {

@@ -1,12 +1,22 @@
 """Reconcile CRM Call Logs against Navatel CDR.
 
-The webhook is not the only source of truth. This service fills in calls whose
-webhook was missed, late recording paths, duration and hang-up information.
+The webhook is the source of identity. This service only updates a Call Log that
+a webhook already created. It fills late duration, hang-up time and recording
+paths when the same call later appears in CDR.
+
+Verified Navatel CDR keys (from captured ``cdrLogs`` responses):
+
+- envelope list: ``cdrs``
+- stable join: ``x_cid`` equals webhook ``linkedId``
+- direction: ``call_type`` (``enterprise_did`` incoming, ``enterprise_out`` outgoing)
+- start: ``setup_time``
+- CDR ``id`` is a 24-character row id and is **not** the webhook ``callID``
 
 Rules:
-- It never creates a second Call Log for a call that already exists (``upsert_call_log``
-  is keyed by the provider call id).
 - It is a no-op unless «تطبیق دوره‌ای CDR» is enabled in Navatel Settings.
+- It never creates a CRM Call Log from CDR alone. A missed webhook stays missed.
+- It joins only through ``x_cid`` → ``Navatel Webhook Event.linked_id`` →
+  ``provider_call_id`` → ``CRM Call Log.id``.
 - Every network call has a timeout, no retries, and errors are logged, not raised.
 """
 
@@ -25,17 +35,24 @@ from smartprocess_navatel.integrations.navatel.recording import (
     store_private_recording,
 )
 
-ID_KEYS = ("callID", "call_id", "callid", "uniqueid", "uniqueId", "id")
+# ``id`` is a CDR-row id and must never become CRM Call Log.id.
+ID_KEYS = ("x_cid", "callID", "call_id", "callid", "uniqueid", "uniqueId")
 SOURCE_KEYS = ("source", "src", "caller", "from", "callerNumber")
 DEST_KEYS = ("destination", "dst", "callee", "to", "destinationNumber")
-DIRECTION_KEYS = ("direction", "type", "callDirection")
-DURATION_KEYS = ("duration", "billsec", "talkTime", "conversationDuration")
-START_KEYS = ("eventTime", "startTime", "start", "calldate", "callDate")
+DIRECTION_KEYS = ("call_type", "direction", "type", "callDirection")
+DURATION_KEYS = ("duration", "billsec", "talkTime", "conversationDuration", "usge")
+START_KEYS = ("setup_time", "eventTime", "startTime", "start", "calldate", "callDate")
 END_KEYS = ("endtime", "endTime", "end")
-STATE_KEYS = ("state", "disposition", "status")
-RECORDING_KEYS = ("rec_file", "recording", "recordingFile", "recordfile")
+STATE_KEYS = ("state", "disposition", "status", "disconnectionCause")
+RECORDING_KEYS = ("rec_path", "rec_file", "recording", "recordingFile", "recordfile")
 
-RECORD_LIST_KEYS = ("data", "result", "records", "items", "cdr", "cdrLogs", "rows")
+RECORD_LIST_KEYS = ("cdrs", "data", "result", "records", "items", "cdr", "cdrLogs", "rows")
+
+# Captured Navatel ``call_type`` values. Anything else stays unknown.
+CALL_TYPE_DIRECTION = {
+    "enterprise_did": "incoming",
+    "enterprise_out": "outgoing",
+}
 
 
 def reconcile_recent_calls(hours: int | None = None) -> dict:
@@ -50,7 +67,7 @@ def reconcile_recent_calls(hours: int | None = None) -> dict:
         return {"skipped": True, "reason": "error"}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def run_reconciliation_now(hours: int | None = None) -> dict:
     frappe.only_for("System Manager")
     return _reconcile(int(hours or load_config().cdr_reconciliation_lookback_hours))
@@ -75,7 +92,18 @@ def _reconcile(hours: int) -> dict:
         if not _within_window(event.started_at or event.ended_at, hours):
             skipped += 1
             continue
-        before = _existing_call_log(event.provider_call_id)
+        webhook_id = _webhook_provider_id(event.linked_id or event.provider_call_id)
+        if not webhook_id:
+            # No webhook claimed this call. Creating a log here would use ``x_cid``
+            # as CRM Call Log.id, and a later webhook with a different ``callID``
+            # would then insert a second row.
+            skipped += 1
+            continue
+        event.provider_call_id = webhook_id
+        before = _existing_call_log(webhook_id)
+        if not before:
+            skipped += 1
+            continue
         try:
             name = upsert_call_log(event)
         except Exception:
@@ -127,9 +155,10 @@ def record_to_event(record: dict) -> CallEvent | None:
     destination = _first(record, DEST_KEYS)
     if not provider_call_id or not source or not destination:
         return None
+    linked_id = _text(_first(record, ("x_cid", "linkedId", "linked_id"))) or _text(provider_call_id)
     return CallEvent(
         provider_call_id=_text(provider_call_id),
-        linked_id=_text(_first(record, ("linkedId", "linked_id"))),
+        linked_id=linked_id,
         source=_text(source),
         destination=_text(destination),
         direction=_direction(_first(record, DIRECTION_KEYS)),
@@ -182,6 +211,13 @@ def _existing_call_log(provider_call_id: str | None) -> str | None:
     return frappe.db.get_value("CRM Call Log", {"id": provider_call_id}, "name")
 
 
+def _webhook_provider_id(linked_id: str | None) -> str | None:
+    """The webhook ``callID`` already stored for this CDR ``x_cid``, or None."""
+    if not linked_id:
+        return None
+    return frappe.db.get_value("Navatel Webhook Event", {"linked_id": linked_id}, "provider_call_id")
+
+
 def _within_window(value: str | None, hours: int) -> bool:
     if not value:
         # No timestamp in the row: keep it rather than dropping a real call.
@@ -206,6 +242,8 @@ def _direction(value) -> str | None:
     if not text:
         return None
     lowered = text.lower()
+    if lowered in CALL_TYPE_DIRECTION:
+        return CALL_TYPE_DIRECTION[lowered]
     if lowered.startswith("in"):
         return "incoming"
     if lowered.startswith("out"):

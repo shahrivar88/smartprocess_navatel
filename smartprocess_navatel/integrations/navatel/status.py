@@ -136,7 +136,7 @@ def _record_count(data) -> int | None:
     if isinstance(data, list):
         return len(data)
     if isinstance(data, dict):
-        for key in ("data", "result", "records", "items"):
+        for key in ("cdrs", "data", "result", "records", "items"):
             if isinstance(data.get(key), list):
                 return len(data[key])
     return None

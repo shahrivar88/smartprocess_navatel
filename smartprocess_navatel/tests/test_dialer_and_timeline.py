@@ -177,6 +177,14 @@ class TestTimelineCallLogFilter(DialerTestCase):
             "smartprocess_navatel.integrations.navatel.crm_timeline.get_activities",
         )
 
+    def test_get_activities_is_whitelisted_for_signed_in_get_and_post(self):
+        self.assertIn(crm_timeline.get_activities, frappe.whitelisted)
+        self.assertNotIn(crm_timeline.get_activities, frappe.guest_methods)
+        self.assertEqual(
+            frappe.allowed_http_methods_for_whitelisted_func[crm_timeline.get_activities],
+            ["GET", "POST"],
+        )
+
 
 # --------------------------------------------------------------------- dialer search
 

@@ -2,18 +2,19 @@ import frappe
 
 from smartprocess_navatel.integrations.navatel import phonebook
 from smartprocess_navatel.integrations.navatel.endpoints import ENDPOINT_PLACEHOLDERS
-from smartprocess_navatel.integrations.navatel.mapping import MAPPING
+from smartprocess_navatel.integrations.navatel.mapping import (
+    DEFAULT_SURFACE_SCOPE,
+    LEGACY_SURFACE_SCOPES,
+    MAPPING,
+    SURFACE_CRM,
+)
+from smartprocess_navatel.integrations.navatel.normalization import DIAL_FORMAT_INTERNATIONAL_DIGITS
 from smartprocess_navatel.integrations.navatel.phonebook import (
     DEFAULT_DISPLAY_MODE,
     DEFAULT_INTERNAL_DISPLAY_MODE,
     DEFAULT_MAX_MATCHES,
 )
 from smartprocess_navatel.integrations.navatel.webhook import AUTH_MODE_APIKEY_HEADER
-from smartprocess_navatel.integrations.navatel.mapping import (
-    DEFAULT_SURFACE_SCOPE,
-    LEGACY_SURFACE_SCOPES,
-    SURFACE_CRM,
-)
 from smartprocess_navatel.tests.guard import assert_test_environment
 
 BASELINE = {
@@ -45,6 +46,7 @@ BASELINE = {
     # depends on the value a previous run left in the single, or on an upgrade default.
     "party_resolver_enabled": 1,
     "default_country_code": "98",
+    "dial_number_format": DIAL_FORMAT_INTERNATIONAL_DIGITS,
     "external_party_display": DEFAULT_DISPLAY_MODE,
     "internal_party_display": DEFAULT_INTERNAL_DISPLAY_MODE,
     "phone_match_limit": DEFAULT_MAX_MATCHES,
@@ -134,3 +136,18 @@ def purge_test_users(*emails: str) -> None:
             # ``User.on_trash`` clears roles, shares, To-Dos and user permissions.
             frappe.delete_doc("User", email, force=True, ignore_permissions=True)
     frappe.db.commit()
+
+
+def require_crm_lead_insert(test_case):
+    """Skip CRM Lead fixtures when CRM 1.89.1 cannot import ``tldextract``.
+
+    Lead insert in this CRM version loads ``crm.domain_enrichment.crawler``, which
+    imports ``tldextract``. The package is not part of this app. Do not pip-install
+    it into a shared production backend just to make these tests pass.
+    """
+    try:
+        import tldextract
+    except ImportError:
+        test_case.skipTest(
+            "CRM Lead insert needs tldextract (CRM 1.89.1 environment gap)"
+        )

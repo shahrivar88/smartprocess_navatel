@@ -9,6 +9,19 @@ MIN_TIMEOUT_SECONDS = 1
 MAX_TIMEOUT_SECONDS = 120
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse a 3xx hop so a configured host cannot bounce the worker onto another URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen_no_redirect(request, timeout):
+    """Open ``request`` without following redirects. Tests patch this name."""
+    opener = urllib.request.build_opener(_NoRedirect())
+    return opener.open(request, timeout=timeout)
+
+
 @dataclass
 class HttpResult:
     status: int | None
@@ -38,7 +51,7 @@ class NavatelClient:
             headers["Authorization"] = self.token
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urlopen_no_redirect(request, timeout=self.timeout) as response:
                 return HttpResult(response.status, response.read().decode("utf-8", errors="replace"), None)
         except urllib.error.HTTPError as exc:
             payload = exc.read().decode("utf-8", errors="replace")

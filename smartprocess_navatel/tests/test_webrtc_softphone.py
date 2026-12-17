@@ -18,6 +18,7 @@ import json
 import os
 import re
 import types
+from typing import ClassVar
 from unittest.mock import patch
 
 import frappe
@@ -91,6 +92,7 @@ EXT_B = "992002"
 EXT_C = "992003"
 REGISTER_A = "989120000001"
 REGISTER_B = "989120000002"
+REGISTER_C = "989120000003"
 PASSWORD_A = "dummy-webrtc-secret-a"
 PASSWORD_B = "dummy-webrtc-secret-b"
 TURN_PASSWORD = "dummy-turn-secret"
@@ -159,6 +161,7 @@ class _WebRtcTestCase(IntegrationTestCase):
 
     def setUp(self):
         super().setUp()
+        frappe.db.delete(MAPPING, {"user": ("in", (USER_A, USER_B, USER_C))})
         configure_settings(
             enabled=1,
             api_enabled=1,
@@ -173,7 +176,7 @@ class _WebRtcTestCase(IntegrationTestCase):
             websocket_url=WSS_URL,
         )
         self.network = patch(
-            "smartprocess_navatel.integrations.navatel.client.urllib.request.urlopen",
+            "smartprocess_navatel.integrations.navatel.client.urlopen_no_redirect",
             side_effect=AssertionError("network is blocked in tests"),
         )
         self.network.start()
@@ -587,7 +590,7 @@ class TestNavatelWebRtcCredentials(_WebRtcTestCase):
             USER_C,
             EXT_C,
             sip_enabled=1,
-            sip_username=REGISTER_B,
+            sip_username=REGISTER_C,
             sip_password=PASSWORD_A,
             device_mode=DEVICE_IP_PHONE,
         )
@@ -1477,7 +1480,7 @@ class TestNavatelDeviceModeLifecycle(_WebRtcTestCase):
 
     # The settings that feed the browser's SIP session. A token that moved for an
     # unrelated save would replace a registration for nothing.
-    RELEVANT_SETTINGS = {
+    RELEVANT_SETTINGS: ClassVar[dict[str, int]] = {
         "enabled": 1,
         "sip_enabled": 1,
         "sip_domain": SIP_DOMAIN,
@@ -1679,7 +1682,6 @@ class TestNavatelDeviceModeClient(IntegrationTestCase):
         self.assertNotIn("openSocket(", register)
 
     def test_the_credential_is_cleared_when_the_document_is_gone(self):
-        code = _executable_lines()
         opening = self._slice("function openSocket(", "function bindUaEvents(")
         self.assertIn('credentials.sip_password = "";', opening)
         self.assertIn("if (phone.destroyed) {", opening)

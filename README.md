@@ -1,5 +1,10 @@
 # smartprocess_navatel
 
+> **Project status: pre-release, not licensed.** Version 1.1.5 is verified on a private
+> staging stack. No license has been selected and no `LICENSE` file is included; the app
+> reports `UNLICENSED`. Do not publish, redistribute, or accept outside contributions
+> until the release checklist in [docs/development.md](docs/development.md) is complete.
+
 Navatel (Navaphone) PBX integration for **Frappe CRM** and **ERPNext**.
 
 The app turns Navatel call events into native records: one provider call becomes exactly
@@ -7,6 +12,28 @@ one **CRM Call Log**, and the same record carries the CRM timeline activity, the
 click-to-call / call-back action and the call recording. On top of that it adds a real
 **browser softphone**, a **floating dialer**, one **central phonebook resolver** and a
 **scoped access rule** for `CRM Call Log`.
+
+Start with [docs/installation.md](docs/installation.md). The rest of the documentation is
+indexed below. A coding agent that opens this repository should start with `AGENTS.md`.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [Installation](docs/installation.md) | prerequisites, install, first checks |
+| [Configuration](docs/configuration.md) | every setting, user mapping, display scopes |
+| [Architecture](docs/architecture.md) | request path, modules, extension points |
+| [Realtime](docs/realtime.md) | event flow, namespace, proxy requirements |
+| [Webhooks](docs/webhooks.md) | endpoints, authentication, lifecycle |
+| [WebRTC](docs/webrtc.md) | browser phone, SIP credentials, limits |
+| [Compatibility](docs/compatibility.md) | tested versions and support status |
+| [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix |
+| [Deployment](docs/deployment.md) | upgrade, rollback, Docker notes |
+| [Development](docs/development.md) | tests, layout, release process |
+| [Security policy](SECURITY.md) | reporting and security model |
+| [Contributing](CONTRIBUTING.md) | workflow and rules |
+
+A Persian overview is in [README.fa.md](README.fa.md).
 
 The app does not modify Frappe, ERPNext or CRM core files. Every extension point it uses
 is a documented Frappe hook (`before_request`, `page_renderer`, `override_doctype_class`,
@@ -54,7 +81,7 @@ and it does not impersonate Twilio or Exotel.
 | --- | --- |
 | Frappe Framework | v16 |
 | ERPNext | v16 |
-| Frappe CRM | 1.85.1 |
+| Frappe CRM | 1.85.1 or later (verified on 1.89.1) |
 | Python | 3.14 |
 | JsSIP (vendored, MIT) | 3.13.8 |
 | Required apps | `frappe`, `crm` |
@@ -396,8 +423,7 @@ extension. The switch is `call_log_callback_enabled`.
 
 * A user with no mapping, or with no `default_outgoing` mapping, gets a clear message — the
   request is refused instead of silently falling back to another identity.
-* The global `operator_from` value is a **diagnostic fallback only**. A click-to-dial never
-  uses it.
+* `operator_from` is a Settings field only. Click-to-Dial never uses it.
 * A duplicate-dial guard stops the same user from dialling the same destination twice in a
   short window.
 * Every attempt is written to **Navatel API Log** with method, path, status, duration and a
@@ -596,14 +622,24 @@ popup may appear. See [Display scopes](#display-scopes-two-checkboxes-one-stored
 ## CDR reconciliation
 
 `reconcile_recent_calls` runs on the `*/15` cron but is a **no-op unless** «تطبیق دوره‌ای
-CDR» is enabled. When enabled it:
+CDR» is enabled. Leave it off until a System Manager turns it on.
 
-1. reads the CDR window,
-2. fills only what the webhook missed,
-3. never creates a duplicate CRM Call Log,
-4. downloads a recording that is still missing, if recording is enabled.
+Verified Navatel CDR keys: the list is `cdrs`, the join key is `x_cid` (same value as
+webhook `linkedId`), direction is `call_type` (`enterprise_did` incoming,
+`enterprise_out` outgoing), and start time is `setup_time`. The CDR `id` is a 24-character
+row id. It is not the webhook `callID`.
 
-`run_reconciliation_now` runs the same job on demand for a System Manager.
+When enabled the job:
+
+1. reads the `cdrs` list,
+2. joins each row through `x_cid` to `Navatel Webhook Event.linked_id`,
+3. updates duration, hang-up time and a missing recording on that existing `CRM Call Log`,
+4. skips every CDR row that has no matching webhook event.
+
+The job never creates a `CRM Call Log` from CDR alone. A missed webhook stays missed. A
+later webhook that used a different `callID` would otherwise create a second row.
+
+`run_reconciliation_now` is POST-only and runs the same job for a System Manager.
 
 ---
 
@@ -723,6 +759,7 @@ harness rather than a browser test that nobody runs.
 | --- | --- |
 | webhook returns 401/403 | `webhook_enabled`, the key value, and `webhook_auth_mode` |
 | webhook returns 404 | the CRM base URL, and that the three provider paths are reachable |
+| no webhook in nginx after a real call | the URL in the Navatel panel, not only the URL stored in ERPNext. Confirm `POST /api/navatel/Voip/...` with `Go-http-client`. A working `GET /api/method/ping` does not prove the webhook. |
 | no notification, call log exists | the destination extension must map to exactly one enabled user |
 | no CRM Call Log | the event must contain a call id, a direction and both numbers |
 | call appears as “unknown caller” | the number shape; check `phone_normalization_enabled` and the default country code, and whether `party_resolver_enabled` is on |
@@ -833,7 +870,11 @@ API exists, the app does not invent endpoints and does not send contact data any
 
 ## License and third-party code
 
-MIT. See `license.txt`.
+**License: not selected.** This repository is not licensed for redistribution. `hooks.py`
+reports `app_license = "UNLICENSED"` and no `LICENSE` file is included. The decision and
+its consequences are tracked in [docs/development.md](docs/development.md). Until it is
+made, do not publish the repository, publish a package or image, or accept outside
+contributions.
 
 The vendored **JsSIP** bundle (`public/js/vendor/jssip-3.13.8.min.js`) is third-party
 software under the MIT license, included so the browser softphone needs no build step. Its
